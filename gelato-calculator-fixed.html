@@ -1,0 +1,1272 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gelato Calculator — Automatic Mode</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Cpath d=%27M22 29h20L34 58h-4z%27 fill=%27%23d8a15d%27 stroke=%27%235b4636%27 stroke-width=%272%27/%3E%3Cpath d=%27M25 37l13 8M23 45l12 7M39 36l-13 9%27 stroke=%27%23b77b3d%27 stroke-width=%271.5%27 opacity=%27.8%27/%3E%3Ccircle cx=%2732%27 cy=%2722%27 r=%2714%27 fill=%27%23f29aaa%27 stroke=%27%235b4636%27 stroke-width=%272%27/%3E%3Ccircle cx=%2728%27 cy=%2718%27 r=%273%27 fill=%27%23fff6df%27 opacity=%27.75%27/%3E%3C/svg%3E">
+<style>
+:root{--green:#93c47d;--green2:#d9ead3;--yellow:#fff2cc;--blue:#d9eaf7;--ink:#263238;--muted:#667085;--line:#d7dce2;--panel:#fff;--bg:#f4f6f8}
+*{box-sizing:border-box} body{margin:0;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+header{background:#253238;color:#fff;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+header h1{margin:0;font-size:22px} header small{opacity:.75}
+nav{display:flex;gap:8px;padding:10px 16px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+button{border:1px solid #b9c0c8;background:#fff;border-radius:7px;padding:9px 13px;cursor:pointer;font-weight:600}
+button.primary{background:#253238;color:#fff;border-color:#253238} button.danger{color:#a33;border-color:#e0b5b5}
+main{max-width:1500px;margin:0 auto;padding:20px}
+.view{display:none}.view.active{display:block}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(180px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+.card h2{font-size:16px;margin:0 0 12px}
+label{display:block;font-size:12px;color:var(--muted);font-weight:700;margin-bottom:5px}
+input,select{width:100%;padding:9px;border:1px solid #bfc5cc;border-radius:6px;background:#fff;font-size:14px}
+input.green,select.green{background:var(--green2);border-color:#86b875}
+input:disabled{background:#eceff1!important;color:#8a949d;border-color:#cfd5db;cursor:not-allowed}
+.recipe-type-wrap{display:flex;align-items:center;gap:8px;margin:0}.recipe-type-wrap label{margin:0;color:var(--ink);font-size:12px}.recipe-type-wrap select{width:auto;min-width:150px;padding:8px 10px;font-weight:700}
+.result{background:var(--yellow);border:1px solid #e5cf75}
+.result input{background:var(--yellow);font-weight:700}
+.off-target{background:#f8d7da!important;border-color:#d9534f!important;color:#9b1c1c!important}
+.card.result.off-target{background:#f8d7da!important;border-color:#d9534f!important}
+.help{font-size:11px;color:var(--muted);line-height:1.35;margin-top:4px}
+table{width:100%;border-collapse:collapse;font-size:13px} th,td{border-bottom:1px solid var(--line);padding:7px;text-align:right} th{background:#eef1f3;text-align:center;position:sticky;top:0;z-index:2} td.name,th.name{text-align:left}
+td input,td select{padding:7px}.qty{background:var(--green2);border-color:#86b875}.qty.auto{background:var(--yellow);border-color:#e5cf75;font-weight:700}.ing.auto{background:#f5f5f5;color:#444}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.toolbar{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.badge{display:inline-block;padding:3px 8px;border-radius:20px;background:#eef1f3;font-size:11px}
+.notice{font-size:13px;color:var(--muted);line-height:1.5}
+.kpi{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.kpi .card{margin:0}.kpi strong{font-size:22px}
+.recipe-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}.recipe-card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px}.recipe-card h3{margin:0 0 6px}
+#freezeCurve{display:block;width:100%;height:300px;max-width:100%;background:linear-gradient(180deg,rgba(234,246,251,.72),rgba(237,247,232,.42));border-radius:18px;}
+#formulaRadar{display:block;width:100%;height:380px;max-width:760px;margin:8px auto 0;}
+.exclude-cell{white-space:nowrap;font-size:12px}.exclude-cell label{display:inline-flex;align-items:center;gap:4px;cursor:pointer}.exclude-cell input{width:auto;padding:0}
+textarea{width:100%;min-height:110px;padding:10px;border:1px solid #bfc5cc;border-radius:6px;background:#fff;font:inherit;line-height:1.45;resize:vertical}
+textarea.green{background:var(--green2);border-color:#86b875}
+.print-only{display:none}
+@media print{
+  @page{margin:0.55in}
+  body{background:#fff!important;color:#111!important}
+  header,nav,main,#status{display:none!important}
+  #printRecipe{display:block!important;font-family:Arial,sans-serif;color:#111}
+  #printRecipe h1{font-size:24px;margin:0 0 4px}
+  #printRecipe .print-sub{font-size:12px;color:#555;margin-bottom:16px}
+  #printRecipe h2{font-size:16px;margin:18px 0 8px;border-bottom:1px solid #aaa;padding-bottom:4px}
+  #printRecipe table{width:100%;border-collapse:collapse;font-size:12px}
+  #printRecipe th,#printRecipe td{border-bottom:1px solid #ddd;padding:6px 5px;text-align:left}
+  #printRecipe th:last-child,#printRecipe td:last-child{text-align:right}
+  #printRecipe .print-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+  #printRecipe .print-kpi{border:1px solid #bbb;border-radius:5px;padding:7px}
+  #printRecipe .print-kpi span{display:block;font-size:10px;color:#666;text-transform:uppercase}
+  #printRecipe .print-kpi strong{font-size:15px}
+  #printRecipe .print-method{white-space:pre-wrap;font-size:12px;line-height:1.5}
+}
+@media(max-width:900px){.grid,.kpi{grid-template-columns:repeat(2,1fr)}}@media(max-width:600px){.grid,.kpi{grid-template-columns:1fr}main{padding:10px}}
+
+/* Gelato-shop color refresh */
+:root{
+  --pistachio:#b9d8a6;--pistachio-soft:#edf7e8;
+  --strawberry:#ef9aa9;--strawberry-soft:#fdecef;
+  --vanilla:#fff1c9;--sky:#b9dced;--sky-soft:#eaf6fb;
+  --cocoa:#5a4637;--teal:#315f63;
+}
+body{background:linear-gradient(180deg,#f7fbfa 0,#f5f7f8 180px,#f4f6f8 100%)}
+header{background:linear-gradient(110deg,#315f63 0%,#3c7371 55%,#567d6a 100%);box-shadow:0 3px 12px rgba(38,50,56,.16)}
+header h1{display:flex;align-items:center;gap:9px;font-size:24px}
+header h1:before{content:'🍦';font-size:25px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.18))}
+nav{background:rgba(255,255,255,.96);box-shadow:0 2px 8px rgba(38,50,56,.06)}
+nav button{border-color:#cbd6d8;background:#fff}
+nav button:hover{background:var(--sky-soft);border-color:#9ecbdf}
+nav button.primary{background:var(--teal);border-color:var(--teal);color:#fff}
+button{transition:transform .12s ease,box-shadow .12s ease,background .12s ease}
+button:hover{transform:translateY(-1px);box-shadow:0 3px 8px rgba(38,50,56,.10)}
+.card{border-color:#dce4e3;box-shadow:0 2px 9px rgba(38,50,56,.035)}
+#calculator>.card:nth-of-type(1){border-top:4px solid var(--strawberry)}
+#calculator>.card:nth-of-type(2){border-top:4px solid var(--pistachio)}
+#calculator>.card:nth-of-type(3){border-top:4px solid var(--sky)}
+.card h2{color:#36565a}
+input.green,select.green,.qty{background:var(--pistachio-soft);border-color:#9dc68a}
+.result,.result input,.qty.auto{background:var(--vanilla);border-color:#e8cd79}
+.badge{background:linear-gradient(90deg,var(--pistachio-soft),var(--vanilla));border:1px solid #d9dfc5;color:#526160}
+.recipe-card{border-top:4px solid var(--strawberry);box-shadow:0 2px 8px rgba(38,50,56,.05)}
+th{background:#eaf3f4;color:#38575b}
+tbody tr:hover td{background:#fbfdfd}
+.freeze-chart{margin-top:22px;padding-top:10px;border-top:1px dashed #cad8d7}
+.freeze-chart h3{color:#3b6669}
+#formulaRadar{background:radial-gradient(circle at center,rgba(255,241,201,.35),rgba(234,246,251,.18) 55%,transparent 75%);border-radius:18px}
+body.manual-mode .auto-only{display:none!important}
+body.manual-mode .manual-note{display:inline-flex!important}
+.manual-note{display:none;align-items:center;padding:6px 10px;border-radius:999px;background:#eaf6fb;color:#3b6669;font-size:12px;font-weight:700}
+.editing-status{display:inline-flex;align-items:center;padding:6px 10px;border-radius:999px;background:var(--vanilla);border:1px solid #e8cd79;color:#5a5140;font-size:12px;font-weight:700}
+.help-grid{display:grid;grid-template-columns:repeat(2,minmax(260px,1fr));gap:14px}
+.help-step{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px}
+.help-step h3{margin:0 0 7px;color:#36565a;font-size:15px}
+.help-step p,.help-step li{font-size:13px;line-height:1.5;color:#56636a}
+.help-step ul,.help-step ol{margin:7px 0 0;padding-left:20px}
+.help-callout{margin-top:14px;padding:12px 14px;border-radius:9px;background:var(--sky-soft);border:1px solid #b9dced;font-size:13px;line-height:1.5}
+.header-right{display:flex;align-items:center;gap:12px;margin-left:auto}.lang-toggle{font-weight:700;min-width:92px;background:var(--vanilla);border-color:#e4c978}.lang-toggle:hover{filter:brightness(.98)}
+.solver-button.active-solver{background:#111!important;color:#fff!important;border-color:#111!important;box-shadow:0 2px 7px rgba(0,0,0,.18)}
+#typeRows input[type="checkbox"]{width:auto;transform:scale(1.15)}
+#typeRows td{text-align:center} #typeRows td.name{text-align:left}
+@media(max-width:760px){.help-grid{grid-template-columns:1fr}.header-right{width:100%;justify-content:space-between}.lang-toggle{min-width:84px}}
+</style>
+</head>
+<body>
+
+<header><div><h1>Gelato Calculator</h1><small>Automatic + Manual • Recipes & Ingredients</small></div><div class="header-right"><div id="status"></div><button id="backupLocalButton" type="button" onclick="exportLocalBackup()">Backup data</button><button id="langToggle" class="lang-toggle" type="button" onclick="toggleLanguage()">ES · Español</button></div></header>
+<nav>
+<button type="button" data-view="calculator" data-mode="direct" onclick="setCalculatorMode('direct')" class="primary">Automatic Mode</button>
+<button type="button" data-view="calculator" data-mode="manual" onclick="setCalculatorMode('manual')">Manual Mode</button>
+<button type="button" data-view="recipes" onclick="showView('recipes')">Saved Recipes</button>
+<button type="button" data-view="ingredients" onclick="showView('ingredients')">Ingredient Data</button>
+<button type="button" data-view="types" onclick="showView('types')">Recipe Type Specs</button>
+<button type="button" data-view="help" onclick="showView('help')">How to Use</button>
+</nav>
+<main>
+<section id="calculator" class="view active">
+  <div class="card">
+    <div class="toolbar"><h2>Recipe</h2><div class="actions"><button type="button" onclick="newRecipe()">New recipe</button><span id="editingStatus" class="editing-status">New / unsaved</span><button type="button" id="solverPacPod" class="auto-only solver-button" onclick="autoCalculateSugarMatrix()">Calculate sugar matrix from PAC + POD</button><button type="button" id="solverServing" class="auto-only solver-button" onclick="autoCalculateSugarMatrixFromServing()">Calculate sugar matrix from serving behavior</button><span class="manual-note">Manual mode — ingredient quantities are entered by you</span><div class="recipe-type-wrap"><label for="recipeType">Recipe type</label><select id="recipeType" class="green"><option value="base">Base</option><option value="gelato" selected>Gelato</option><option value="ice-cream">Ice Cream</option><option value="gelato-fruit">Gelato - Fruit</option><option value="sorbet">Sorbet</option></select></div><span class="badge">Green = input • Yellow = calculated</span></div></div>
+    <div class="grid">
+      <div><label>Recipe name</label><input id="recipeName" class="green" placeholder="e.g. Pistachio Gelato"></div>
+      <div><label>Total batch (g)</label><input id="batch" class="green" type="number" step="0.1"></div>
+      <div><label>Target sugar %</label><input id="targetSugar" class="green" type="number" step="0.01"></div>
+      <div><label>Target fat %</label><input id="targetFat" class="green" type="number" step="0.01"></div>
+      <div><label>Target MSNF %</label><input id="targetMSNF" class="green" type="number" step="0.01"></div>
+      <div><label>Target total solids %</label><input id="targetSolids" class="green" type="number" step="0.01"></div>
+      <div><label>Target PAC %</label><input id="targetPAC" class="green" type="number" step="0.01"></div>
+      <div><label>Target POD %</label><input id="targetSP" class="green" type="number" step="0.01"></div>
+      <div><label>Serving temperature (°C)</label><input id="serving" class="green" type="number" step="0.1"></div>
+      <div><label>Target frozen water % at serving</label><input id="targetFrozen" class="green" type="number" min="0" max="100" step="0.1"></div>
+      <div><label>Dextrose % of sugar matrix</label><input id="dextrose" class="green" type="number" step="0.01"></div>
+      <div class="auto-only"><label>Third sugar</label><select id="thirdSugar" class="green"><option value="Maltodextrine 5-6 DE">Maltodextrin 5-6 DE</option><option value="Maltodextrine 15-19 DE">Maltodextrin 15-19 DE</option><option value="Dry glucose syrup 38-40 DE">Dry glucose syrup 38-40 DE</option></select></div>
+      <div><label>Third sugar % of sugar matrix</label><input id="maltodextrin" class="green" type="number" step="0.01"></div>
+      <div><label>Sucrose % of sugar matrix</label><input id="sucrose" class="result" readonly></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="toolbar"><h2>Recipe Ingredients</h2><div class="actions"><button type="button" onclick="addRow()">+ Add ingredient</button><button type="button" onclick="clearRows()">Clear</button></div></div>
+    <div style="overflow:auto">
+    <table>
+      <thead><tr>
+        <th>#</th><th class="name">Ingredient</th><th>Qty (g)</th><th>Exclude</th><th>% Mix</th><th>Sugars</th><th>Fat</th><th>MSNF</th><th>Other solids</th><th>Total solids</th><th>Water</th><th>PAC</th><th>POD</th><th></th>
+      </tr></thead>
+      <tbody id="ingredientRows"></tbody>
+    </table></div>
+  </div>
+
+  <div class="card">
+    <h2>Method</h2>
+    <textarea id="method" class="green" placeholder="Enter recipe method / process notes here..."></textarea>
+  </div>
+
+  <div class="card">
+    <h2>Calculated Values</h2>
+    <div class="kpi">
+      <div class="card result"><label>Total solids</label><strong id="outTS">—</strong></div>
+      <div class="card result"><label>PAC</label><strong id="outPAC">—</strong></div>
+      <div class="card result"><label>POD</label><strong id="outSPpct">—</strong></div>
+      <div class="card result"><label>MSNF</label><strong id="outMSNF">—</strong></div>
+      <div class="card result"><label>Water frozen</label><strong id="outFrozen">—</strong></div>
+    </div>
+    <br>
+    <div class="grid">
+      <div><label>Normalized PAC</label><input id="outPACn" class="result" readonly></div>
+      <div><label title="Freezing Point Depression from sugars">FPDsu — sugars</label><input id="outFPDsu" class="result" readonly><div class="help">Freezing-point depression caused by the sugar/PAC portion of the mix.</div></div>
+      <div><label title="Freezing Point Depression from salts">FPDsa — salts</label><input id="outFPDsa" class="result" readonly><div class="help">Additional freezing-point depression from mineral salts associated with MSNF.</div></div>
+      <div><label>Freezing point of mix (°C)</label><input id="outFP" class="result" readonly></div>
+      <div><label>Water fraction (%)</label><input id="outWater" class="result" readonly></div>
+      <div><label>Ice fraction (%)</label><input id="outIce" class="result" readonly></div>
+      <div><label>Actual sugar %</label><input id="outSugar" class="result" readonly></div>
+      <div><label>Actual fat %</label><input id="outFat" class="result" readonly></div>
+      <div><label>Total Solid % When Frozen</label><input id="outFrozenSolids" class="result" readonly></div>
+      <div><label>Actual other solids %</label><input id="outOther" class="result" readonly></div>
+      <div><label>Actual PAC %</label><input id="outPACpct" class="result" readonly></div>
+      <div><label>Batch variance (g)</label><input id="outVariance" class="result" readonly></div>
+    </div>
+    <div class="freeze-chart">
+      <h3>Freezing Point Curve</h3>
+      <div class="help">Shows the predicted percentage of water frozen as the mix temperature drops. The marker shows the selected serving temperature.</div>
+      <canvas id="freezeCurve" aria-label="Freezing point curve"></canvas>
+    </div>
+    <div class="freeze-chart">
+      <h3>Formula Profile</h3>
+      <div class="help">Radar compares the current formula with your targets across fat, sweetness, softness, total solids/body, sugar, and milk solids. Axes are normalized to practical gelato working ranges so unlike units can be compared on one chart.</div>
+      <canvas id="formulaRadar" aria-label="Formula profile radar chart"></canvas>
+    </div>
+  </div>
+  <div class="actions">
+    <button type="button" class="primary" onclick="saveRecipe()">Save recipe</button>
+    <button type="button" onclick="saveRecipeAs()">Save as...</button>
+    <button type="button" onclick="printRecipe()">Print recipe</button>
+    <button type="button" onclick="saveCurrentAsIngredient()">Save current formula as ingredient</button>
+  </div>
+</section>
+
+<section id="recipes" class="view">
+  <div class="card"><div class="toolbar"><h2>Saved Recipes</h2><button type="button" onclick="newRecipe()">New recipe</button></div><div id="recipeList" class="recipe-list"></div></div>
+</section>
+
+<section id="ingredients" class="view">
+  <div class="card">
+    <div class="toolbar"><h2>Ingredient Data</h2><div class="actions"><button type="button" onclick="resetDefaultIngredients()">Restore default ingredients</button><button type="button" class="primary" onclick="newIngredient()">+ New ingredient</button></div></div>
+    <p class="notice">Add or edit ingredients manually. Percentages are composition values per 100 g. PAC and POD are the values used by Automatic Mode.</p>
+    <div style="overflow:auto"><table><thead><tr><th class="name">Ingredient</th><th>Sugars %</th><th>Fat %</th><th>MSNF %</th><th>Other solids %</th><th>PAC</th><th>POD</th><th></th></tr></thead>
+    <tbody id="dataRows"></tbody></table></div>
+  </div>
+</section>
+
+<section id="types" class="view">
+  <div class="card">
+    <div class="toolbar"><h2>Recipe Type Specs</h2><button type="button" class="primary" onclick="newRecipeType()">+ New recipe type</button></div>
+    <p class="notice">Edit the target specifications used by the Recipe type dropdown. Changes are saved in this browser. Water base tells Automatic Mode to use water instead of the dairy-base solver.</p>
+    <div style="overflow:auto"><table><thead><tr>
+      <th class="name">Recipe type</th><th>Sugar %</th><th>Fat %</th><th>MSNF %</th><th>Total solids %</th><th>PAC</th><th>POD</th><th>Serving °C</th><th>Frozen water %</th><th>Water base</th><th></th>
+    </tr></thead><tbody id="typeRows"></tbody></table></div>
+  </div>
+</section>
+
+<section id="help" class="view">
+  <div class="card">
+    <div class="toolbar"><h2>How to Use the Gelato Calculator</h2></div>
+    <div class="help-grid">
+      <div class="help-step">
+        <h3>1. Choose your mode</h3>
+        <p><strong>Automatic Mode</strong> builds the dairy base and sugar matrix for you from the targets you enter. <strong>Manual Mode</strong> lets you enter every ingredient and quantity yourself while the calculator analyzes the formula.</p>
+      </div>
+      <div class="help-step">
+        <h3>2. Set the recipe targets</h3>
+        <p>Choose a recipe type, then adjust batch size, sugar, fat, MSNF, total solids, PAC, POD, serving temperature, and frozen-water target as needed. Recipe-type specs are starting points and can be edited in the Recipe Type Specs tab.</p>
+      </div>
+      <div class="help-step">
+        <h3>3. Build the ingredient list</h3>
+        <p>Add flavor ingredients, chocolate, fruit, nut pastes, stabilizer, alcohol-containing ingredients, or anything else that belongs in the recipe. Use <strong>Exclude</strong> when you want to keep an ingredient visible without including it in the math.</p>
+      </div>
+      <div class="help-step">
+        <h3>4. Solve the sugar matrix</h3>
+        <p>In Automatic Mode, select the third sugar and use either solver:</p>
+        <ul><li><strong>PAC + POD</strong> balances the matrix toward your softness and sweetness targets.</li><li><strong>Serving behavior</strong> balances toward the desired frozen-water percentage at the selected serving temperature.</li></ul>
+      </div>
+      <div class="help-step">
+        <h3>5. Read the calculated values</h3>
+        <ul><li><strong>PAC</strong> = anti-freezing / softness power.</li><li><strong>POD</strong> = relative sweetness.</li><li><strong>Water frozen</strong> = predicted portion of the water phase frozen at serving temperature.</li><li><strong>MSNF</strong> = milk solids-not-fat.</li><li><strong>Total solids</strong> = everything in the mix that is not water.</li></ul>
+      </div>
+      <div class="help-step">
+        <h3>6. Save, revise, and print</h3>
+        <p><strong>Save recipe</strong> updates the recipe you currently have open. If the recipe is new, it creates it. <strong>Save as...</strong> creates a separate copy under a new name, which is useful for trials and versions. <strong>New recipe</strong> starts a fresh formula without changing your saved recipes.</p>
+      </div>
+      <div class="help-step">
+        <h3>Ingredient Data</h3>
+        <p>Use the Ingredient Data tab to add or edit composition values. Changes there affect future calculations, so use the best available values for sugar, fat, MSNF, other solids, PAC, and POD.</p>
+      </div>
+      <div class="help-step">
+        <h3>Method and Print Recipe</h3>
+        <p>Use the Method box for pasteurization, aging, blending, churning, inclusions, or other process notes. Print Recipe creates a cleaner production-style sheet with the ingredient quantities, method, and key formula values.</p>
+      </div>
+    </div>
+    <div class="help-callout"><strong>Saving note:</strong> saved recipes and Ingredient Data are stored locally in this browser. Sending the HTML file to another person gives them their own separate recipe and ingredient library.</div>
+  </div>
+</section>
+</main>
+<section id="printRecipe" class="print-only" aria-hidden="true"></section>
+
+<script>
+const baseIngredients = [{"name": "Water", "sugars": 0.0, "fats": 0.0, "msnf": 0.0, "other": 0.0, "solids": 0.0, "water": 100.0, "pac": 0.0, "sp": 0.0}, {"name": "White base CGU", "sugars": 18.0, "fats": 6.0, "msnf": 10.5, "other": 0.6, "solids": 35.1, "water": 64.9, "pac": 23.3, "sp": 16.2}, {"name": "Yellow base CGU", "sugars": 20.0, "fats": 8.0, "msnf": 9.0, "other": 2.3, "solids": 39.3, "water": 60.7, "pac": 25.0, "sp": 17.0}, {"name": "Chocolate base CGU", "sugars": 20.0, "fats": 8.5, "msnf": 7.5, "other": 6.2, "solids": 42.2, "water": 57.8, "pac": 26.0, "sp": 18.0}, {"name": "Chocolate sauce CGU", "sugars": 24.8, "fats": 13.2, "msnf": 0.0, "other": 19.0, "solids": 57.0, "water": 43.0, "pac": 32.1, "sp": 22.4}, {"name": "Custard sauce CGU", "sugars": 24.6, "fats": 12.6, "msnf": 5.7, "other": 6.0, "solids": 48.9, "water": 51.1, "pac": 29.1, "sp": 18.9}, {"name": "Stabilized sugar syrup 50%", "sugars": 50.0, "fats": 0.0, "msnf": 0.0, "other": 0.6, "solids": 50.6, "water": 49.4, "pac": 48.9, "sp": 40.8}, {"name": "Sugar syrup 70%", "sugars": 70.0, "fats": 0.0, "msnf": 0.0, "other": 0.0, "solids": 70.0, "water": 30.0, "pac": 68.6, "sp": 57.1}, {"name": "Whole milk (3,5% fats)", "sugars": 0.0, "fats": 3.5, "msnf": 9.0, "other": 0.0, "solids": 12.5, "water": 87.5, "pac": 5.0, "sp": 0.8}, {"name": "Semi-skimmed milk", "sugars": 0.0, "fats": 1.8, "msnf": 9.1, "other": 0.0, "solids": 10.9, "water": 89.1, "pac": 5.0, "sp": 0.8}, {"name": "Skimmed milk (0,2% fats)", "sugars": 0.0, "fats": 0.2, "msnf": 9.2, "other": 0.0, "solids": 9.4, "water": 90.6, "pac": 5.1, "sp": 0.8}, {"name": "Whole milk powder", "sugars": 0.0, "fats": 26.0, "msnf": 70.0, "other": 0.0, "solids": 96.0, "water": 4.0, "pac": 38.5, "sp": 6.2}, {"name": "Skimmed milk powder", "sugars": 0.0, "fats": 1.0, "msnf": 95.0, "other": 0.0, "solids": 96.0, "water": 4.0, "pac": 52.3, "sp": 8.4}, {"name": "Cream 35% fats", "sugars": 0.0, "fats": 35.0, "msnf": 5.8, "other": 0.0, "solids": 40.8, "water": 59.2, "pac": 3.2, "sp": 0.5}, {"name": "Cream 40% fats", "sugars": 0.0, "fats": 40.0, "msnf": 5.4, "other": 0.0, "solids": 45.4, "water": 54.6, "pac": 3.0, "sp": 0.5}, {"name": "Butter", "sugars": 0.0, "fats": 84.0, "msnf": 0.0, "other": 0.0, "solids": 84.0, "water": 16.0, "pac": 0.0, "sp": 0.0}, {"name": "Anhydrous butter", "sugars": 0.0, "fats": 99.9, "msnf": 0.0, "other": 0.0, "solids": 99.9, "water": 0.1, "pac": 0.0, "sp": 0.0}, {"name": "Mascarpone cheese", "sugars": 0.0, "fats": 47.0, "msnf": 8.2, "other": 0.0, "solids": 55.2, "water": 44.8, "pac": 0.3, "sp": 0.0}, {"name": "Cow ricotta cheese", "sugars": 0.0, "fats": 25.1, "msnf": 11.0, "other": 0.0, "solids": 36.1, "water": 63.9, "pac": 6.1, "sp": 1.0}, {"name": "Sheep ricotta cheese", "sugars": 0.0, "fats": 25.1, "msnf": 12.2, "other": 0.0, "solids": 37.3, "water": 62.7, "pac": 3.2, "sp": 0.5}, {"name": "Cream cheese (Philadelphia)", "sugars": 0.0, "fats": 27.5, "msnf": 9.9, "other": 0.0, "solids": 37.4, "water": 62.6, "pac": 3.2, "sp": 0.5}, {"name": "Cream cheese (Philadelphia Light)", "sugars": 0.0, "fats": 14.5, "msnf": 13.0, "other": 0.0, "solids": 27.5, "water": 72.5, "pac": 3.1, "sp": 0.5}, {"name": "Parmigiano Reggiano", "sugars": 0.0, "fats": 28.1, "msnf": 33.5, "other": 0.0, "solids": 61.6, "water": 38.4, "pac": 0.0, "sp": 0.0}, {"name": "Sweetened condensed milk", "sugars": 44.0, "fats": 9.0, "msnf": 24.0, "other": 0.0, "solids": 77.0, "water": 23.0, "pac": 57.4, "sp": 46.1}, {"name": "Condensed milk", "sugars": 0.0, "fats": 8.5, "msnf": 16.6, "other": 0.0, "solids": 25.1, "water": 74.9, "pac": 9.1, "sp": 1.4}, {"name": "Whole yogurt", "sugars": 0.0, "fats": 3.9, "msnf": 8.6, "other": 0.0, "solids": 12.5, "water": 87.5, "pac": 4.3, "sp": 0.7}, {"name": "Light Caramelized Sucrose", "sugars": 92.8, "fats": 0.0, "msnf": 0.0, "other": 7.2, "solids": 100.0, "water": 0.0, "pac": 103.0, "sp": 96.0}, {"name": "Medium Caramelized Sucrose", "sugars": 81.2, "fats": 0.0, "msnf": 0.0, "other": 18.8, "solids": 100.0, "water": 0.0, "pac": 93.0, "sp": 84.0}, {"name": "Dark Caramelized Sucrose", "sugars": 61.3, "fats": 0.0, "msnf": 0.0, "other": 38.7, "solids": 100.0, "water": 0.0, "pac": 72.0, "sp": 64.0}, {"name": "Sucrose", "sugars": 100.0, "fats": 0.0, "msnf": 0.0, "other": 0.0, "solids": 100.0, "water": 0.0, "pac": 100.0, "sp": 100.0}, {"name": "Dextrose", "sugars": 92.0, "fats": 0.0, "msnf": 0.0, "other": 0.0, "solids": 92.0, "water": 8.0, "pac": 174.8, "sp": 64.4}, {"name": "Glucose syrup 40-44 DE", "sugars": 80.0, "fats": 0.0, "msnf": 0.0, "other": 0.0, "solids": 80.0, "water": 20.0, "pac": 72.7, "sp": 41.1}, {"name": "Dry glucose syrup 38-40 DE", "sugars": 96.0, "fats": 0.0, "msnf": 0.0, "other": 0.0, "solids": 96.0, "water": 4.0, "pac": 43.2, "sp": 22.1}, {"name": "Fructose", "sugars": 100.0, "fats": 0.0, "msnf": 0.0, "other": 0.0, "solids": 100.0, "water": 0.0, "pac": 190.0, "sp": 170.0}, {"name": "Maltodextrine 5-6 DE", "sugars": 95.0, "fats": 0.0, "msnf": 0.0, "other": 0.0, "solids": 95.0, "water": 5.0, "pac": 4.4, "sp": 1.72}, {"name": "Maltodextrine 15-19 DE", "sugars": 95.0, "fats": 0.0, "msnf": 0.0, "other": 0.0, "solids": 95.0, "water": 5.0, "pac": 21.9, "sp": 8.6}, {"name": "Trehalose", "sugars": 91.0, "fats": 0.0, "msnf": 0.0, "other": 0.0, "solids": 91.0, "water": 9.0, "pac": 91.0, "sp": 41.0}, {"name": "Inverted sugar", "sugars": 73.0, "fats": 0.0, "msnf": 0.0, "other": 0.0, "solids": 73.0, "water": 27.0, "pac": 138.7, "sp": 87.6}, {"name": "Maple syrup", "sugars": 67.0, "fats": 0.0, "msnf": 0.0, "other": 0.0, "solids": 67.0, "water": 33.0, "pac": 67.0, "sp": 67.0}, {"name": "Agave syrup", "sugars": 76.0, "fats": 0.0, "msnf": 0.0, "other": 0.0, "solids": 76.0, "water": 24.0, "pac": 144.4, "sp": 129.2}, {"name": "Grape sugar", "sugars": 98.0, "fats": 0.0, "msnf": 0.0, "other": 0.0, "solids": 98.0, "water": 2.0, "pac": 186.2, "sp": 117.6}, {"name": "Honey", "sugars": 80.0, "fats": 0.0, "msnf": 0.0, "other": 0.0, "solids": 80.0, "water": 20.0, "pac": 152.0, "sp": 100.0}, {"name": "Sunflower oil", "sugars": 0.0, "fats": 100.0, "msnf": 0.0, "other": 0.0, "solids": 100.0, "water": 0.0, "pac": 0.0, "sp": 0.0}, {"name": "Coconut oil", "sugars": 0.0, "fats": 100.0, "msnf": 0.0, "other": 0.0, "solids": 100.0, "water": 0.0, "pac": 0.0, "sp": 0.0}, {"name": "Vegetable cream", "sugars": 1.3, "fats": 31.0, "msnf": 0.0, "other": 1.62, "solids": 33.92, "water": 66.08, "pac": 1.9, "sp": 1.3}, {"name": "Margarine", "sugars": 0.0, "fats": 84.0, "msnf": 0.0, "other": 1.1, "solids": 85.1, "water": 14.9, "pac": 0.0, "sp": 0.0}, {"name": "Whole eggs", "sugars": 0.0, "fats": 8.7, "msnf": 0.0, "other": 12.4, "solids": 21.1, "water": 78.9, "pac": 0.0, "sp": 0.0}, {"name": "Egg yolk", "sugars": 0.0, "fats": 30.0, "msnf": 0.0, "other": 18.0, "solids": 48.0, "water": 52.0, "pac": 0.0, "sp": 0.0}, {"name": "Egg white", "sugars": 0.0, "fats": 0.0, "msnf": 0.0, "other": 11.0, "solids": 11.0, "water": 89.0, "pac": 0.0, "sp": 0.0}, {"name": "50% Sweetened egg yolk", "sugars": 50.0, "fats": 15.0, "msnf": 0.0, "other": 9.0, "solids": 74.0, "water": 26.0, "pac": 50.0, "sp": 50.0}, {"name": "Dark chocolate 70%", "sugars": 30.0, "fats": 40.0, "msnf": 0.0, "other": 30.0, "solids": 100.0, "water": 0.0, "pac": 30.0, "sp": 30.0}, {"name": "Dark chocolate 80%", "sugars": 19.0, "fats": 36.0, "msnf": 0.0, "other": 45.0, "solids": 100.0, "water": 0.0, "pac": 19.0, "sp": 19.0}, {"name": "Dark chocolate 55%", "sugars": 44.0, "fats": 36.0, "msnf": 0.0, "other": 20.0, "solids": 100.0, "water": 0.0, "pac": 44.0, "sp": 44.0}, {"name": "Milk chocolate", "sugars": 35.0, "fats": 38.0, "msnf": 19.0, "other": 7.0, "solids": 99.0, "water": 1.0, "pac": 45.5, "sp": 36.7}, {"name": "White chocolate", "sugars": 35.0, "fats": 42.0, "msnf": 21.0, "other": 1.0, "solids": 99.0, "water": 1.0, "pac": 46.6, "sp": 36.8}, {"name": "Cocoa powder 22-24%", "sugars": 0.0, "fats": 23.0, "msnf": 0.0, "other": 72.0, "solids": 95.0, "water": 5.0, "pac": 0.0, "sp": 0.0}, {"name": "Cocoa butter", "sugars": 0.0, "fats": 100.0, "msnf": 0.0, "other": 0.0, "solids": 100.0, "water": 0.0, "pac": 0.0, "sp": 0.0}, {"name": "Cocoa mass", "sugars": 0.0, "fats": 54.0, "msnf": 0.0, "other": 46.0, "solids": 100.0, "water": 0.0, "pac": 0.0, "sp": 0.0}, {"name": "Instant coffee", "sugars": 3.1, "fats": 0.2, "msnf": 0.0, "other": 77.0, "solids": 80.3, "water": 19.7, "pac": 3.1, "sp": 3.1}, {"name": "Instant inulin", "sugars": 7.0, "fats": 0.0, "msnf": 0.0, "other": 89.0, "solids": 96.0, "water": 4.0, "pac": 13.3, "sp": 9.3}, {"name": "Stabilizer / Emulsifier C.H.", "sugars": 0.0, "fats": 0.0, "msnf": 0.0, "other": 100.0, "solids": 100.0, "water": 0.0, "pac": 0.0, "sp": 0.0}, {"name": "Stabilizer / Emulsifier F.C.", "sugars": 0.0, "fats": 0.0, "msnf": 0.0, "other": 100.0, "solids": 100.0, "water": 0.0, "pac": 0.0, "sp": 0.0}, {"name": "Mango", "sugars": 14.6, "fats": 0.0, "msnf": 0.0, "other": 4.38, "solids": 18.98, "water": 81.02, "pac": 21.9, "sp": 16.1}, {"name": "Watermelon", "sugars": 6.2, "fats": 0.0, "msnf": 0.0, "other": 0.9, "solids": 7.1, "water": 92.9, "pac": 9.3, "sp": 6.8}, {"name": "Apricot", "sugars": 9.0, "fats": 0.0, "msnf": 0.0, "other": 3.3, "solids": 12.3, "water": 87.7, "pac": 13.5, "sp": 9.9}, {"name": "Pineapple", "sugars": 12.0, "fats": 0.0, "msnf": 0.0, "other": 3.0, "solids": 15.0, "water": 85.0, "pac": 18.0, "sp": 13.2}, {"name": "Orange juice", "sugars": 8.0, "fats": 0.0, "msnf": 0.0, "other": 2.6, "solids": 10.6, "water": 89.4, "pac": 12.0, "sp": 8.8}, {"name": "Lemon juice", "sugars": 5.0, "fats": 0.0, "msnf": 0.0, "other": 0.5, "solids": 5.5, "water": 94.5, "pac": 7.5, "sp": 5.5}, {"name": "Mandarin juice", "sugars": 9.0, "fats": 0.0, "msnf": 0.0, "other": 2.3, "solids": 11.3, "water": 88.7, "pac": 13.5, "sp": 9.9}, {"name": "Grapefruit juice", "sugars": 6.0, "fats": 0.0, "msnf": 0.0, "other": 2.5, "solids": 8.5, "water": 91.5, "pac": 9.0, "sp": 6.6}, {"name": "Banana", "sugars": 14.0, "fats": 0.0, "msnf": 0.0, "other": 6.0, "solids": 20.0, "water": 80.0, "pac": 21.0, "sp": 15.4}, {"name": "Amarena cherry", "sugars": 10.2, "fats": 0.0, "msnf": 0.0, "other": 2.0, "solids": 12.2, "water": 87.8, "pac": 15.3, "sp": 11.2}, {"name": "Fig", "sugars": 11.2, "fats": 0.0, "msnf": 0.0, "other": 3.2, "solids": 14.4, "water": 85.6, "pac": 16.8, "sp": 12.3}, {"name": "Wild berries", "sugars": 7.0, "fats": 0.0, "msnf": 0.0, "other": 4.2, "solids": 11.2, "water": 88.8, "pac": 10.5, "sp": 7.7}, {"name": "Strawberry", "sugars": 4.9, "fats": 0.0, "msnf": 0.0, "other": 2.9, "solids": 7.8, "water": 92.2, "pac": 7.4, "sp": 5.4}, {"name": "Kiwi", "sugars": 7.0, "fats": 0.0, "msnf": 0.0, "other": 4.5, "solids": 11.5, "water": 88.5, "pac": 10.5, "sp": 7.7}, {"name": "Raspberry", "sugars": 7.0, "fats": 0.0, "msnf": 0.0, "other": 8.7, "solids": 15.7, "water": 84.3, "pac": 10.5, "sp": 7.7}, {"name": "Apple", "sugars": 10.2, "fats": 0.0, "msnf": 0.0, "other": 3.1, "solids": 13.3, "water": 86.7, "pac": 15.3, "sp": 11.2}, {"name": "Melon", "sugars": 8.0, "fats": 0.0, "msnf": 0.0, "other": 1.8, "solids": 9.8, "water": 90.2, "pac": 12.0, "sp": 8.8}, {"name": "Passion fruit", "sugars": 7.4, "fats": 0.0, "msnf": 0.0, "other": 1.3, "solids": 8.7, "water": 91.3, "pac": 11.1, "sp": 8.1}, {"name": "Papaya", "sugars": 7.0, "fats": 0.0, "msnf": 0.0, "other": 3.8, "solids": 10.8, "water": 89.2, "pac": 10.5, "sp": 7.7}, {"name": "Pear", "sugars": 9.0, "fats": 0.0, "msnf": 0.0, "other": 4.4, "solids": 13.4, "water": 86.6, "pac": 13.5, "sp": 9.9}, {"name": "Peach", "sugars": 9.0, "fats": 0.0, "msnf": 0.0, "other": 3.7, "solids": 12.7, "water": 87.3, "pac": 13.5, "sp": 9.9}, {"name": "Currant", "sugars": 7.0, "fats": 0.0, "msnf": 0.0, "other": 4.2, "solids": 11.2, "water": 88.8, "pac": 10.5, "sp": 7.7}, {"name": "Grape", "sugars": 16.0, "fats": 0.0, "msnf": 0.0, "other": 2.2, "solids": 18.2, "water": 81.8, "pac": 24.0, "sp": 17.6}, {"name": "Mango puree", "sugars": 19.0, "fats": 0.0, "msnf": 0.0, "other": 2.9, "solids": 21.9, "water": 78.1, "pac": 28.5, "sp": 20.9}, {"name": "Strawberry puree", "sugars": 18.7, "fats": 0.0, "msnf": 0.0, "other": 2.7, "solids": 21.4, "water": 78.6, "pac": 23.1, "sp": 19.6}, {"name": "Raspberry puree", "sugars": 17.6, "fats": 0.0, "msnf": 0.0, "other": 1.5, "solids": 19.1, "water": 80.9, "pac": 21.4, "sp": 18.4}, {"name": "Wild berries puree", "sugars": 18.0, "fats": 0.0, "msnf": 0.0, "other": 3.2, "solids": 21.2, "water": 78.8, "pac": 22.0, "sp": 18.8}, {"name": "Concentrated passion fruit puree", "sugars": 13.9, "fats": 0.0, "msnf": 0.0, "other": 0.6, "solids": 14.5, "water": 85.5, "pac": 20.9, "sp": 15.3}, {"name": "Hazelnut paste", "sugars": 4.1, "fats": 64.1, "msnf": 0.0, "other": 30.8, "solids": 99.0, "water": 1.0, "pac": 6.2, "sp": 4.5}, {"name": "Pistachio paste", "sugars": 4.5, "fats": 56.1, "msnf": 0.0, "other": 36.9, "solids": 97.5, "water": 2.5, "pac": 6.8, "sp": 5.0}, {"name": "Almond paste", "sugars": 3.9, "fats": 49.4, "msnf": 0.0, "other": 44.2, "solids": 97.5, "water": 2.5, "pac": 5.9, "sp": 4.3}, {"name": "Peanut paste", "sugars": 3.1, "fats": 49.0, "msnf": 0.0, "other": 46.3, "solids": 98.4, "water": 1.6, "pac": 4.7, "sp": 3.4}, {"name": "Pine nut paste", "sugars": 3.7, "fats": 68.0, "msnf": 0.0, "other": 26.7, "solids": 98.4, "water": 1.6, "pac": 5.6, "sp": 4.1}, {"name": "Base 50 C.H.", "sugars": 39.0, "fats": 0.0, "msnf": 38.0, "other": 18.0, "solids": 95.0, "water": 5.0, "pac": 95.0, "sp": 30.6}, {"name": "Base 50 F.C.", "sugars": 80.0, "fats": 0.0, "msnf": 0.0, "other": 14.0, "solids": 94.0, "water": 6.0, "pac": 152.0, "sp": 56.0}, {"name": "Fruit paste", "sugars": 60.0, "fats": 0.0, "msnf": 0.0, "other": 8.0, "solids": 68.0, "water": 32.0, "pac": 54.0, "sp": 48.0}, {"name": "Sugary-semi fatfy paste", "sugars": 30.0, "fats": 30.0, "msnf": 0.0, "other": 10.0, "solids": 70.0, "water": 30.0, "pac": 27.0, "sp": 24.0}, {"name": "Vanilla paste", "sugars": 65.0, "fats": 0.0, "msnf": 0.0, "other": 1.0, "solids": 66.0, "water": 34.0, "pac": 58.5, "sp": 52.0}, {"name": "Caramel / Cinnamon paste", "sugars": 70.0, "fats": 0.0, "msnf": 0.0, "other": 2.0, "solids": 72.0, "water": 28.0, "pac": 63.0, "sp": 56.0}, {"name": "Mint paste/sugary paste", "sugars": 78.0, "fats": 0.0, "msnf": 0.0, "other": 2.0, "solids": 80.0, "water": 20.0, "pac": 70.2, "sp": 62.4}, {"name": "Caramel Sauce", "sugars": 51.7, "fats": 23.3, "msnf": 2.4, "other": 1.0, "solids": 78.4, "water": 21.6, "pac": 63.5, "sp": 51.7}];
+const defaults = {"batch":1000.0,"sugar":20.0,"fat":12.0,"msnf":10.0,"other":0.5,"solids":42.0,"pac":25.0,"sp":18.0,"serving":-13.0,"targetFrozen":75.0,"dextrose":15.0,"maltodextrin":10.0,"thirdSugar":"Maltodextrine 5-6 DE"};
+const defaultRecipeTypes=[
+ {id:"base",name:"Base",sugar:17,fat:6,msnf:10,solids:35,pac:22,sp:18,serving:-13,targetFrozen:75,waterBase:false},
+ {id:"gelato",name:"Gelato",sugar:20,fat:12,msnf:10,solids:42,pac:25,sp:18,serving:-13,targetFrozen:75,waterBase:false},
+ {id:"ice-cream",name:"Ice Cream",sugar:20,fat:14,msnf:10,solids:42,pac:25,sp:18,serving:-18,targetFrozen:75,waterBase:false},
+ {id:"gelato-fruit",name:"Gelato - Fruit",sugar:23,fat:7,msnf:5,solids:40,pac:27,sp:24,serving:-13,targetFrozen:75,waterBase:false},
+ {id:"sorbet",name:"Sorbet",sugar:28,fat:0,msnf:0,solids:35,pac:31,sp:24,serving:-13,targetFrozen:75,waterBase:true}
+];
+
+const LOCAL_KEYS = ["gelatoRecipes","gelatoIngredients","gelatoRecipeTypes","gelatoLanguage","gelatoLastSolver"];
+function exportLocalBackup(){
+  const backup={format:"gelato-calculator-local-backup-v1",createdAt:new Date().toISOString(),data:{}};
+  LOCAL_KEYS.forEach(k=>{
+    try{
+      const raw=localStorage.getItem(k);
+      if(raw!==null) backup.data[k]=JSON.parse(raw);
+    }catch(e){}
+  });
+  const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url; a.download="gelato-calculator-backup-"+new Date().toISOString().slice(0,10)+".json";
+  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
+
+function storageGet(key, fallback){
+ try {
+   if(!window.localStorage) return fallback;
+   const v = window.localStorage.getItem(key);
+   if(v === null || v === "" || v === "undefined") return fallback;
+   const parsed = JSON.parse(v);
+   return parsed === null ? fallback : parsed;
+ } catch(e){
+   return fallback;
+ }
+}
+function storageSet(key, value){
+ try {
+   if(!window.localStorage) return false;
+   window.localStorage.setItem(key, JSON.stringify(value));
+   return true;
+ } catch(e){ return false; }
+}
+function $(id){return document.getElementById(id)}
+function n(v){const x=parseFloat(v); return Number.isFinite(x)?x:0}
+function fmt(v,d=2){return Number.isFinite(v)?v.toFixed(d):"—"}
+function round1(v){return Math.round((v+Number.EPSILON)*10)/10}
+
+function makeRecipeTypeId(){ return "type_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,7); }
+let recipeTypes=storageGet("gelatoRecipeTypes",null);
+if(!Array.isArray(recipeTypes)||!recipeTypes.length){
+ recipeTypes=defaultRecipeTypes.map(x=>({...x}));
+}else{
+ recipeTypes=recipeTypes.map((x,i)=>({
+   id:String((x&&x.id)||makeRecipeTypeId()), name:String((x&&x.name)||("Recipe Type "+(i+1))),
+   sugar:n(x&&x.sugar),fat:n(x&&x.fat),msnf:n(x&&x.msnf),solids:n(x&&x.solids),pac:n(x&&x.pac),sp:n(x&&x.sp),
+   serving:Number.isFinite(parseFloat(x&&x.serving))?parseFloat(x.serving):-13,
+   targetFrozen:Number.isFinite(parseFloat(x&&x.targetFrozen))?parseFloat(x.targetFrozen):75,
+   waterBase:!!(x&&x.waterBase)
+ }));
+}
+storageSet("gelatoRecipeTypes",recipeTypes);
+function recipeTypeById(id){ return recipeTypes.find(x=>x.id===id)||recipeTypes[0]||defaultRecipeTypes[1]; }
+
+let storedIngredients = storageGet("gelatoIngredients", null);
+let ingredients = (Array.isArray(storedIngredients) && storedIngredients.length)
+  ? storedIngredients.filter(x=>x && typeof x==="object").map(x=>({...x}))
+  : baseIngredients.map(x=>({...x}));
+if(!ingredients.length) ingredients = baseIngredients.map(x=>({...x}));
+
+function makeIngredientId(){
+ return "ing_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,9);
+}
+ingredients.forEach(x=>{ if(!x.id) x.id=makeIngredientId(); });
+["Light Caramelized Sucrose","Medium Caramelized Sucrose","Dark Caramelized Sucrose","Maltodextrine 5-6 DE","Maltodextrine 15-19 DE","Dry glucose syrup 38-40 DE","Whole milk (3,5% fats)","Cream 35% fats","Skimmed milk powder","Sucrose","Dextrose","Water"].forEach(name=>{
+  if(!ingredients.some(x=>String(x.name||"").toLowerCase()===name.toLowerCase())){
+    const builtIn=baseIngredients.find(x=>x.name===name);
+    if(builtIn) ingredients.push({...builtIn,id:makeIngredientId()});
+  }
+});
+
+let storedRecipes = storageGet("gelatoRecipes", []);
+let recipes = Array.isArray(storedRecipes) ? storedRecipes.filter(x=>x && typeof x==="object") : [];
+let recipeLinksMigrated=false;
+recipes.forEach(r=>{
+ if(!Array.isArray(r.rows)) r.rows=[];
+ r.rows.forEach(row=>{
+   if(row && !row.ingredientId && row.name){
+     const ing=ingredients.find(x=>x.name===row.name);
+     if(ing){ row.ingredientId=ing.id; recipeLinksMigrated=true; }
+   }
+ });
+});
+if(recipeLinksMigrated) storageSet("gelatoRecipes",recipes);
+
+function ingredientComposition(ing){
+ if(!ing) return null;
+ const sugars=n(ing.sugars), fats=n(ing.fats), msnf=n(ing.msnf), other=n(ing.other);
+ const solids=sugars+fats+msnf+other;
+ return {...ing,sugars,fats,msnf,other,solids,water:100-solids};
+}
+ingredients=ingredients.map(ingredientComposition);
+storageSet("gelatoIngredients",ingredients);
+
+let currentMode="direct";
+let activeRecipeIndex=null;
+const modeRows={direct:null,manual:null};
+let currentLanguage=storageGet("gelatoLanguage","en")==="es"?"es":"en";
+let lastSolver=storageGet("gelatoLastSolver","");
+function applyLastSolverState(){
+ const a=$("solverPacPod"),b=$("solverServing");
+ if(a)a.classList.toggle("active-solver",lastSolver==="pacpod");
+ if(b)b.classList.toggle("active-solver",lastSolver==="serving");
+}
+function markSolver(kind){ lastSolver=kind; storageSet("gelatoLastSolver",kind); applyLastSolverState(); }
+const UI={
+ en:{
+  title:"Gelato Calculator",subtitle:"Automatic + Manual • Recipes & Ingredients",direct:"Automatic Mode",manual:"Manual Mode",saved:"Saved Recipes",data:"Ingredient Data",types:"Recipe Type Specs",help:"How to Use",recipe:"Recipe",newRecipe:"New recipe",calcPacPod:"Calculate sugar matrix from PAC + POD",calcServing:"Calculate sugar matrix from serving behavior",manualNote:"Manual mode — ingredient quantities are entered by you",recipeType:"Recipe type",badge:"Green = input • Yellow = calculated",recipeName:"Recipe name",batch:"Total batch (g)",targetSugar:"Target sugar %",targetFat:"Target fat %",targetMSNF:"Target MSNF %",targetSolids:"Target total solids %",targetPAC:"Target PAC %",targetPOD:"Target POD %",serving:"Serving temperature (°C)",targetFrozen:"Target frozen water % at serving",dextrose:"Dextrose % of sugar matrix",thirdSugar:"Third sugar",thirdSugarPct:"Third sugar % of sugar matrix",sucrosePct:"Sucrose % of sugar matrix",recipeIngredients:"Recipe Ingredients",addIngredient:"+ Add ingredient",clear:"Clear",ingredient:"Ingredient",qty:"Qty (g)",exclude:"Exclude",mix:"% Mix",sugars:"Sugars",fat:"Fat",otherSolids:"Other solids",totalSolids:"Total solids",water:"Water",method:"Method",methodPlaceholder:"Enter recipe method / process notes here...",calculated:"Calculated Values",waterFrozen:"Water frozen",normalizedPAC:"Normalized PAC",fpdSugars:"FPDsu — sugars",fpdSugarsHelp:"Freezing-point depression caused by the sugar/PAC portion of the mix.",fpdSalts:"FPDsa — salts",fpdSaltsHelp:"Additional freezing-point depression from mineral salts associated with MSNF.",freezingPoint:"Freezing point of mix (°C)",waterFraction:"Water fraction (%)",iceFraction:"Ice fraction (%)",actualSugar:"Actual sugar %",actualFat:"Actual fat %",frozenSolids:"Total Solid % When Frozen",actualOther:"Actual other solids %",actualPAC:"Actual PAC %",batchVariance:"Batch variance (g)",freezingCurve:"Freezing Point Curve",freezingCurveHelp:"Shows the predicted percentage of water frozen as the mix temperature drops. The marker shows the selected serving temperature.",formulaProfile:"Formula Profile",formulaProfileHelp:"Radar compares the current formula with your targets across fat, sweetness, softness, total solids/body, sugar, and milk solids. Axes are normalized to practical gelato working ranges so unlike units can be compared on one chart.",saveRecipe:"Save recipe",saveAs:"Save as...",printRecipe:"Print recipe",saveIngredient:"Save current formula as ingredient",newIngredient:"+ New ingredient",dataNotice:"Add or edit ingredients manually. Percentages are composition values per 100 g. PAC and POD are the values used by Automatic Mode.",typeNotice:"Edit the target specifications used by the Recipe type dropdown. Changes are saved in this browser. Water base tells Automatic Mode to use water instead of the dairy-base solver.",newType:"+ New recipe type",typeName:"Recipe type",waterBase:"Water base",servingShort:"Serving °C",frozenShort:"Frozen water %",deleteTypeConfirm:"Delete this recipe type?",sugarsPct:"Sugars %",fatPct:"Fat %",msnfPct:"MSNF %",otherPct:"Other solids %",selectIngredient:"— Select ingredient —",editing:"Editing: ",newUnsaved:"New / unsaved",noRecipes:"No saved recipes yet.",ingredientsWord:"ingredients",batchWord:"g batch",open:"Open",delete:"Delete",excluded:"Excluded",saveAsPrompt:"Save recipe as:",untitled:"Untitled recipe",copy:" - Copy",savedAsNew:"Saved as new recipe",savedAsNewSession:"Saved as new recipe for this session",recipeSaved:"Recipe saved",recipeUpdated:"Recipe updated",recipeSavedSession:"Recipe saved for this session",recipeUpdatedSession:"Recipe updated for this session",savedAsIngredient:"Saved as ingredient",ingredientSession:"Ingredient saved for this session",deleteIngredientConfirm:"Delete this ingredient?",newIngredientName:"New ingredient",noIngredients:"No ingredients entered",noMethod:"No method entered.",ingredientsHeading:"Ingredients",quantity:"Quantity",formulaValues:"Formula values",batchPrint:"Batch",sugarPrint:"Sugar",fatPrint:"Fat",freezingPrint:"Freezing point",servingPrint:"Serving temp",waterFrozenPrint:"Water frozen"
+ },
+ es:{
+  title:"Calculadora de Gelato",subtitle:"Automático + manual • Recetas e ingredientes",direct:"Modo automático",manual:"Modo manual",saved:"Recetas guardadas",data:"Datos de ingredientes",types:"Especificaciones de receta",help:"Cómo usar",recipe:"Receta",newRecipe:"Nueva receta",calcPacPod:"Calcular matriz de azúcares por PAC + POD",calcServing:"Calcular matriz de azúcares por comportamiento de servicio",manualNote:"Modo manual — usted introduce las cantidades de los ingredientes",recipeType:"Tipo de receta",badge:"Verde = entrada • Amarillo = calculado",recipeName:"Nombre de la receta",batch:"Lote total (g)",targetSugar:"Azúcar objetivo %",targetFat:"Grasa objetivo %",targetMSNF:"MSNF objetivo %",targetSolids:"Sólidos totales objetivo %",targetPAC:"PAC objetivo %",targetPOD:"POD objetivo %",serving:"Temperatura de servicio (°C)",targetFrozen:"Agua congelada objetivo % al servir",dextrose:"Dextrosa % de la matriz de azúcares",thirdSugar:"Tercer azúcar",thirdSugarPct:"Tercer azúcar % de la matriz de azúcares",sucrosePct:"Sacarosa % de la matriz de azúcares",recipeIngredients:"Ingredientes de la receta",addIngredient:"+ Añadir ingrediente",clear:"Limpiar",ingredient:"Ingrediente",qty:"Cant. (g)",exclude:"Excluir",mix:"% mezcla",sugars:"Azúcares",fat:"Grasa",otherSolids:"Otros sólidos",totalSolids:"Sólidos totales",water:"Agua",method:"Método",methodPlaceholder:"Escriba aquí el método / notas del proceso...",calculated:"Valores calculados",waterFrozen:"Agua congelada",normalizedPAC:"PAC normalizado",fpdSugars:"FPDsu — azúcares",fpdSugarsHelp:"Depresión del punto de congelación causada por la parte de azúcar/PAC de la mezcla.",fpdSalts:"FPDsa — sales",fpdSaltsHelp:"Depresión adicional del punto de congelación debida a las sales minerales asociadas con MSNF.",freezingPoint:"Punto de congelación de la mezcla (°C)",waterFraction:"Fracción de agua (%)",iceFraction:"Fracción de hielo (%)",actualSugar:"Azúcar real %",actualFat:"Grasa real %",frozenSolids:"Sólidos totales % al congelar",actualOther:"Otros sólidos reales %",actualPAC:"PAC real %",batchVariance:"Diferencia del lote (g)",freezingCurve:"Curva del punto de congelación",freezingCurveHelp:"Muestra el porcentaje previsto de agua congelada a medida que baja la temperatura de la mezcla. El marcador indica la temperatura de servicio seleccionada.",formulaProfile:"Perfil de la fórmula",formulaProfileHelp:"El radar compara la fórmula actual con sus objetivos de grasa, dulzor, suavidad, sólidos totales/cuerpo, azúcar y sólidos lácteos. Los ejes están normalizados a rangos prácticos de trabajo para gelato.",saveRecipe:"Guardar receta",saveAs:"Guardar como...",printRecipe:"Imprimir receta",saveIngredient:"Guardar fórmula actual como ingrediente",newIngredient:"+ Nuevo ingrediente",dataNotice:"Añada o edite ingredientes manualmente. Los porcentajes son valores de composición por 100 g. PAC y POD son los valores utilizados por el Modo automático.",typeNotice:"Edite las especificaciones objetivo utilizadas por el menú Tipo de receta. Los cambios se guardan en este navegador. Base de agua indica al Modo automático que use agua en lugar del solucionador de base láctea.",newType:"+ Nuevo tipo de receta",typeName:"Tipo de receta",waterBase:"Base de agua",servingShort:"Servicio °C",frozenShort:"Agua congelada %",deleteTypeConfirm:"¿Eliminar este tipo de receta?",sugarsPct:"Azúcares %",fatPct:"Grasa %",msnfPct:"MSNF %",otherPct:"Otros sólidos %",selectIngredient:"— Seleccionar ingrediente —",editing:"Editando: ",newUnsaved:"Nueva / sin guardar",noRecipes:"Todavía no hay recetas guardadas.",ingredientsWord:"ingredientes",batchWord:"g de lote",open:"Abrir",delete:"Eliminar",excluded:"Excluido",saveAsPrompt:"Guardar receta como:",untitled:"Receta sin título",copy:" - Copia",savedAsNew:"Guardada como nueva receta",savedAsNewSession:"Guardada como nueva receta para esta sesión",recipeSaved:"Receta guardada",recipeUpdated:"Receta actualizada",recipeSavedSession:"Receta guardada para esta sesión",recipeUpdatedSession:"Receta actualizada para esta sesión",savedAsIngredient:"Guardado como ingrediente",ingredientSession:"Ingrediente guardado para esta sesión",deleteIngredientConfirm:"¿Eliminar este ingrediente?",newIngredientName:"Nuevo ingrediente",noIngredients:"No se han introducido ingredientes",noMethod:"No se ha introducido un método.",ingredientsHeading:"Ingredientes",quantity:"Cantidad",formulaValues:"Valores de la fórmula",batchPrint:"Lote",sugarPrint:"Azúcar",fatPrint:"Grasa",freezingPrint:"Punto de congelación",servingPrint:"Temp. de servicio",waterFrozenPrint:"Agua congelada"
+ }
+};
+function t(key){return (UI[currentLanguage]&&UI[currentLanguage][key])||UI.en[key]||key}
+function setTxt(sel,key){const el=document.querySelector(sel);if(el)el.textContent=t(key)}
+function setPlaceholder(sel,key){const el=document.querySelector(sel);if(el)el.placeholder=t(key)}
+function renderHelpLanguage(){
+ const card=document.querySelector('#help .card'); if(!card)return;
+ if(currentLanguage==='es'){
+  card.innerHTML=`<div class="toolbar"><h2>Cómo usar la Calculadora de Gelato</h2></div><div class="help-grid">
+  <div class="help-step"><h3>1. Elija el modo</h3><p><strong>Modo automático</strong> construye la base láctea y la matriz de azúcares a partir de los objetivos que introduzca. <strong>Modo manual</strong> le permite introducir cada ingrediente y cantidad mientras la calculadora analiza la fórmula.</p></div>
+  <div class="help-step"><h3>2. Defina los objetivos de la receta</h3><p>Elija un tipo de receta y ajuste el tamaño del lote, azúcar, grasa, MSNF, sólidos totales, PAC, POD, temperatura de servicio y objetivo de agua congelada. Las especificaciones son puntos de partida y pueden editarse en la pestaña Especificaciones de receta.</p></div>
+  <div class="help-step"><h3>3. Construya la lista de ingredientes</h3><p>Añada ingredientes de sabor, chocolate, fruta, pastas de frutos secos, estabilizante, ingredientes con alcohol o cualquier otro componente. Use <strong>Excluir</strong> para mantener un ingrediente visible sin incluirlo en los cálculos.</p></div>
+  <div class="help-step"><h3>4. Resuelva la matriz de azúcares</h3><p>En Modo automático, seleccione el tercer azúcar y use uno de los dos solucionadores:</p><ul><li><strong>PAC + POD</strong> equilibra la matriz hacia sus objetivos de suavidad y dulzor.</li><li><strong>Comportamiento de servicio</strong> equilibra hacia el porcentaje deseado de agua congelada a la temperatura de servicio seleccionada.</li></ul></div>
+  <div class="help-step"><h3>5. Interprete los valores calculados</h3><ul><li><strong>PAC</strong> = poder anticongelante / de suavidad.</li><li><strong>POD</strong> = dulzor relativo.</li><li><strong>Agua congelada</strong> = porción prevista de la fase acuosa congelada a la temperatura de servicio.</li><li><strong>MSNF</strong> = sólidos lácteos no grasos.</li><li><strong>Sólidos totales</strong> = todo lo que no es agua en la mezcla.</li></ul></div>
+  <div class="help-step"><h3>6. Guarde, revise e imprima</h3><p><strong>Guardar receta</strong> actualiza la receta abierta. Si es nueva, la crea. <strong>Guardar como...</strong> crea una copia independiente con otro nombre, útil para pruebas y versiones. <strong>Nueva receta</strong> inicia una fórmula nueva sin modificar las recetas guardadas.</p></div>
+  <div class="help-step"><h3>Datos de ingredientes</h3><p>Use la pestaña Datos de ingredientes para añadir o editar los valores de composición. Los cambios afectan a los cálculos posteriores, así que utilice los mejores valores disponibles para azúcar, grasa, MSNF, otros sólidos, PAC y POD.</p></div>
+  <div class="help-step"><h3>Método e Imprimir receta</h3><p>Use el cuadro Método para pasteurización, maduración, mezcla, mantecación, inclusiones u otras notas del proceso. Imprimir receta crea una hoja de producción limpia con cantidades, método y valores principales de la fórmula.</p></div></div>
+  <div class="help-callout"><strong>Nota sobre el guardado:</strong> las recetas y los Datos de ingredientes se guardan localmente en este navegador. Si envía el archivo HTML a otra persona, esa persona tendrá su propia biblioteca independiente.</div>`;
+ } else {
+  card.innerHTML=`<div class="toolbar"><h2>How to Use the Gelato Calculator</h2></div><div class="help-grid">
+  <div class="help-step"><h3>1. Choose your mode</h3><p><strong>Automatic Mode</strong> builds the dairy base and sugar matrix for you from the targets you enter. <strong>Manual Mode</strong> lets you enter every ingredient and quantity yourself while the calculator analyzes the formula.</p></div>
+  <div class="help-step"><h3>2. Set the recipe targets</h3><p>Choose a recipe type, then adjust batch size, sugar, fat, MSNF, total solids, PAC, POD, serving temperature, and frozen-water target as needed. Recipe-type specs are starting points and can be edited in the Recipe Type Specs tab.</p></div>
+  <div class="help-step"><h3>3. Build the ingredient list</h3><p>Add flavor ingredients, chocolate, fruit, nut pastes, stabilizer, alcohol-containing ingredients, or anything else that belongs in the recipe. Use <strong>Exclude</strong> when you want to keep an ingredient visible without including it in the math.</p></div>
+  <div class="help-step"><h3>4. Solve the sugar matrix</h3><p>In Automatic Mode, select the third sugar and use either solver:</p><ul><li><strong>PAC + POD</strong> balances the matrix toward your softness and sweetness targets.</li><li><strong>Serving behavior</strong> balances toward the desired frozen-water percentage at the selected serving temperature.</li></ul></div>
+  <div class="help-step"><h3>5. Read the calculated values</h3><ul><li><strong>PAC</strong> = anti-freezing / softness power.</li><li><strong>POD</strong> = relative sweetness.</li><li><strong>Water frozen</strong> = predicted portion of the water phase frozen at serving temperature.</li><li><strong>MSNF</strong> = milk solids-not-fat.</li><li><strong>Total solids</strong> = everything in the mix that is not water.</li></ul></div>
+  <div class="help-step"><h3>6. Save, revise, and print</h3><p><strong>Save recipe</strong> updates the recipe you currently have open. If the recipe is new, it creates it. <strong>Save as...</strong> creates a separate copy under a new name, which is useful for trials and versions. <strong>New recipe</strong> starts a fresh formula without changing your saved recipes.</p></div>
+  <div class="help-step"><h3>Ingredient Data</h3><p>Use the Ingredient Data tab to add or edit composition values. Changes there affect future calculations, so use the best available values for sugar, fat, MSNF, other solids, PAC, and POD.</p></div>
+  <div class="help-step"><h3>Method and Print Recipe</h3><p>Use the Method box for pasteurization, aging, blending, churning, inclusions, or other process notes. Print Recipe creates a cleaner production-style sheet with the ingredient quantities, method, and key formula values.</p></div></div>
+  <div class="help-callout"><strong>Saving note:</strong> saved recipes and Ingredient Data are stored locally in this browser. Sending the HTML file to another person gives them their own separate recipe and ingredient library.</div>`;
+ }
+}
+function applyLanguage(){
+ document.documentElement.lang=currentLanguage; document.title=currentLanguage==='es'?'Calculadora de Gelato — Modo automático':'Gelato Calculator — Automatic Mode';
+ const map=[
+  ['header h1','title'],['header small','subtitle'],['nav button[data-mode="direct"]','direct'],['nav button[data-mode="manual"]','manual'],['nav button[data-view="recipes"]','saved'],['nav button[data-view="ingredients"]','data'],['nav button[data-view="types"]','types'],['nav button[data-view="help"]','help'],
+  ['#calculator .card:nth-of-type(1) .toolbar h2','recipe'],['#calculator .card:nth-of-type(1) .toolbar .actions button:nth-of-type(1)','newRecipe'],['#calculator .card:nth-of-type(1) .toolbar .actions button:nth-of-type(2)','calcPacPod'],['#calculator .card:nth-of-type(1) .toolbar .actions button:nth-of-type(3)','calcServing'],['#calculator .manual-note','manualNote'],['label[for="recipeType"]','recipeType'],['#calculator .badge','badge'],
+  ['#calculator .card:nth-of-type(2) .toolbar h2','recipeIngredients'],['#calculator .card:nth-of-type(2) .actions button:nth-child(1)','addIngredient'],['#calculator .card:nth-of-type(2) .actions button:nth-child(2)','clear'],
+  ['#calculator .card:nth-of-type(3) h2','method'],['#calculator .card:nth-of-type(4) > h2','calculated'],['#calculator .freeze-chart:nth-of-type(1) h3','freezingCurve'],['#calculator .freeze-chart:nth-of-type(1) .help','freezingCurveHelp'],['#calculator .freeze-chart:nth-of-type(2) h3','formulaProfile'],['#calculator .freeze-chart:nth-of-type(2) .help','formulaProfileHelp'],
+  ['#calculator > .actions button:nth-child(1)','saveRecipe'],['#calculator > .actions button:nth-child(2)','saveAs'],['#calculator > .actions button:nth-child(3)','printRecipe'],['#calculator > .actions button:nth-child(4)','saveIngredient'],
+  ['#recipes h2','saved'],['#recipes button','newRecipe'],['#ingredients h2','data'],['#ingredients .toolbar .actions button:nth-child(2)','newIngredient'],['#ingredients .notice','dataNotice'],['#types h2','types'],['#types .toolbar button','newType'],['#types .notice','typeNotice']
+ ]; map.forEach(([sel,key])=>setTxt(sel,key));
+ const recipeLabels=['recipeName','batch','targetSugar','targetFat','targetMSNF','targetSolids','targetPAC','targetPOD','serving','targetFrozen','dextrose','thirdSugar','thirdSugarPct','sucrosePct'];
+ document.querySelectorAll('#calculator .card:nth-of-type(1) .grid > div > label').forEach((el,i)=>{if(recipeLabels[i])el.textContent=t(recipeLabels[i]);});
+ const ingHeads=['#','ingredient','qty','exclude','mix','sugars','fat','MSNF','otherSolids','totalSolids','water','PAC','POD',''];
+ document.querySelectorAll('#calculator .card:nth-of-type(2) thead th').forEach((el,i)=>{const k=ingHeads[i]; if(k&&UI[currentLanguage][k]) el.textContent=t(k);});
+ const kpiKeys=['totalSolids','PAC','POD','MSNF','waterFrozen']; document.querySelectorAll('#calculator .kpi label').forEach((el,i)=>{const k=kpiKeys[i]; if(k)el.textContent=t(k);});
+ const calcLabels=['normalizedPAC','fpdSugars','fpdSalts','freezingPoint','waterFraction','iceFraction','actualSugar','actualFat','frozenSolids','actualOther','actualPAC','batchVariance']; document.querySelectorAll('#calculator .card:nth-of-type(4) > .grid > div > label').forEach((el,i)=>{if(calcLabels[i])el.textContent=t(calcLabels[i]);});
+ const calcHelp=document.querySelectorAll('#calculator .card:nth-of-type(4) > .grid .help'); if(calcHelp[0])calcHelp[0].textContent=t('fpdSugarsHelp'); if(calcHelp[1])calcHelp[1].textContent=t('fpdSaltsHelp');
+ const dataHeads=['ingredient','sugarsPct','fatPct','msnfPct','otherPct','PAC','POD','']; document.querySelectorAll('#ingredients thead th').forEach((el,i)=>{const k=dataHeads[i];if(k&&UI[currentLanguage][k])el.textContent=t(k);});
+ const typeHeads=['typeName','sugarsPct','fatPct','msnfPct','totalSolids','PAC','POD','servingShort','frozenShort','waterBase','']; document.querySelectorAll('#types thead th').forEach((el,i)=>{const k=typeHeads[i];if(k&&UI[currentLanguage][k])el.textContent=t(k);});
+ const rn=$('recipeName'); if(rn)rn.placeholder=currentLanguage==='es'?'p. ej., Gelato de pistacho':'e.g. Pistachio Gelato'; setPlaceholder('#method','methodPlaceholder');
+ renderRecipeTypeOptions($('recipeType')?.value);
+ const ts=$('thirdSugar'); if(ts){const labels=currentLanguage==='es'?['Maltodextrina 5-6 DE','Maltodextrina 15-19 DE','Jarabe de glucosa en polvo 38-40 DE']:['Maltodextrin 5-6 DE','Maltodextrin 15-19 DE','Dry glucose syrup 38-40 DE'];[...ts.options].forEach((o,i)=>{if(labels[i])o.textContent=labels[i];});}
+ const btn=$('langToggle'); if(btn)btn.textContent=currentLanguage==='es'?'EN · English':'ES · Español';
+ renderHelpLanguage(); updateEditingStatus(); applyLastSolverState(); if($('recipes').classList.contains('active'))renderRecipes(); if($('types').classList.contains('active'))renderRecipeTypes();
+}
+function toggleLanguage(){currentLanguage=currentLanguage==='en'?'es':'en';storageSet('gelatoLanguage',currentLanguage);applyLanguage();}
+function updateEditingStatus(){
+ const el=$("editingStatus");
+ if(!el) return;
+ if(activeRecipeIndex!==null && recipes[activeRecipeIndex]) el.textContent=t("editing")+recipes[activeRecipeIndex].name;
+ else el.textContent=t("newUnsaved");
+}
+
+function captureCurrentRows(){
+ return [...document.querySelectorAll("#ingredientRows tr")].map(tr=>{
+   const selectedName=tr.querySelector(".ing")?.value||"";
+   const linked=ingredients.find(x=>x.name===selectedName) || ingredients.find(x=>x.id===tr.dataset.ingredientId) || tr._ingredientSnapshot || null;
+   const snap=linked?{...linked}:((tr._ingredientSnapshot&&tr._ingredientSnapshot.name)?{...tr._ingredientSnapshot}:null);
+   return {
+     name:linked?.name||selectedName,
+     ingredientId:linked?.id||tr.dataset.ingredientId||"",
+     ingredientSnapshot:snap,
+     qty:tr.querySelector(".qty")?.value||"",
+     auto:tr.dataset.auto==="1",
+     excluded:!!tr.querySelector(".exclude")?.checked
+   };
+ });
+}
+function restoreRows(rows){
+ clearRows(false);
+ (rows||[]).forEach(r=>addRow(r.name,r.qty,!!r.auto,false,!!r.excluded,r.ingredientId||"",r.ingredientSnapshot||null));
+}
+const THIRD_SUGAR_OPTIONS=["Maltodextrine 5-6 DE","Maltodextrine 15-19 DE","Dry glucose syrup 38-40 DE"];
+function selectedThirdSugarName(){ return $("thirdSugar")?.value || defaults.thirdSugar; }
+function selectedThirdSugarIngredient(){ return ingredients.find(x=>x.name===selectedThirdSugarName()); }
+function isAutoIngredientName(name){
+ return ["Whole milk (3,5% fats)","Cream 35% fats","Skimmed milk powder","Sucrose","Dextrose","Water",...THIRD_SUGAR_OPTIONS].includes(name);
+}
+function addManualRows(){
+ clearRows(false);
+ ["Sucrose","Dextrose",selectedThirdSugarName(),"Water"].forEach(name=>addRow(name,"",false,false));
+ addStarterRows();
+}
+function applyModeUI(){
+ document.body.classList.toggle("manual-mode",currentMode==="manual");
+ document.querySelectorAll('nav button[data-view="calculator"]').forEach(btn=>btn.classList.toggle("primary",btn.dataset.mode===currentMode));
+}
+function setCalculatorMode(mode){
+ if(mode!=="direct" && mode!=="manual") return;
+ if($("calculator").classList.contains("active")) modeRows[currentMode]=captureCurrentRows();
+ currentMode=mode;
+ showView("calculator");
+ if(modeRows[mode]) restoreRows(modeRows[mode]);
+ else if(mode==="direct"){addAutoRows();addStarterRows();}
+ else addManualRows();
+ applyModeUI();
+ syncSorbetUI();
+ recalc();
+}
+function showView(id){
+ document.querySelectorAll(".view").forEach(x=>x.classList.remove("active"));
+ $(id).classList.add("active");
+ document.querySelectorAll("nav button[data-view]").forEach(btn=>{
+   const on=btn.dataset.view===id && (id!=="calculator" || btn.dataset.mode===currentMode);
+   btn.classList.toggle("primary",on);
+ });
+ if(id==="calculator") applyModeUI();
+ if(id==="recipes") renderRecipes();
+ if(id==="ingredients") renderData();
+ if(id==="types") renderRecipeTypes();
+}
+
+function newRecipe(){
+  activeRecipeIndex=null;
+  $("recipeName").value="";
+  $("method").value="";
+  $("batch").value=defaults.batch;
+  $("targetSugar").value=defaults.sugar;
+  $("targetFat").value=defaults.fat;
+  $("targetMSNF").value=defaults.msnf;
+  $("targetSolids").value=defaults.solids;
+  $("targetPAC").value=defaults.pac;
+  $("targetSP").value=defaults.sp;
+  renderRecipeTypeOptions("gelato");
+  $("serving").value=defaults.serving;
+  $("targetFrozen").value=defaults.targetFrozen;
+  $("dextrose").value=defaults.dextrose;
+  $("thirdSugar").value=defaults.thirdSugar;
+  $("maltodextrin").value=defaults.maltodextrin;
+  modeRows.direct=null; modeRows.manual=null;
+  if(currentMode==="direct"){addAutoRows();addStarterRows();} else addManualRows();
+  syncSorbetUI();
+  $("status").textContent="";
+  showView("calculator");
+  updateEditingStatus();
+  recalc();
+}
+
+function init(){
+ $("method").value="";
+ try { window.localStorage.setItem("__gelato_test__","1"); window.localStorage.removeItem("__gelato_test__"); }
+ catch(e){ $("status").textContent="Saving is limited in this preview; calculator controls still work"; }
+ $("batch").value=defaults.batch;
+ $("targetSugar").value=defaults.sugar;
+ $("targetFat").value=defaults.fat;
+ $("targetMSNF").value=defaults.msnf;
+ $("targetSolids").value=defaults.solids;
+ $("targetPAC").value=defaults.pac;
+ $("targetSP").value=defaults.sp;
+ $("recipeType").value="gelato";
+ $("serving").value=defaults.serving;
+ $("targetFrozen").value=defaults.targetFrozen;
+ $("dextrose").value=defaults.dextrose;
+ $("thirdSugar").value=defaults.thirdSugar;
+ $("maltodextrin").value=defaults.maltodextrin;
+ if(currentMode==="direct"){addAutoRows();addStarterRows();} else addManualRows();
+ applyModeUI();
+ syncSorbetUI();
+ updateEditingStatus();
+ applyLastSolverState();
+ recalc();
+}
+function optionHTML(selected){
+ const names=ingredients.filter(x=>x.name).map(x=>x.name);
+ const missingSelected=selected && !names.includes(selected) ? '<option selected>'+escapeHTML(selected)+'</option>' : '';
+ return '<option value="">'+escapeHTML(t('selectIngredient'))+'</option>'+missingSelected+ingredients.filter(x=>x.name).slice().sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:"base"})).map(x=>'<option '+(x.name===selected?'selected':'')+'>'+escapeHTML(x.name)+'</option>').join("");
+}
+function activeAutoIngredients(){
+ return [
+  "Whole milk (3,5% fats)",
+  "Cream 35% fats",
+  "Skimmed milk powder",
+  "Sucrose",
+  "Dextrose",
+  selectedThirdSugarName(),
+  "Water"
+ ];
+}
+function addAutoRows(){
+ clearRows(false);
+ activeAutoIngredients().forEach(name=>addRow(name,"",true,false));
+}
+function syncThirdSugarAutoRow(){
+ if(currentMode!=="direct") return;
+ const wanted=selectedThirdSugarName();
+ const row=allRows().find(r=>r.auto && (THIRD_SUGAR_OPTIONS.includes(r.name) || THIRD_SUGAR_OPTIONS.includes(r.tr.querySelector(".ing")?.value)));
+ if(row){
+  const sel=row.tr.querySelector(".ing");
+  const ing=ingredients.find(x=>x.name===wanted);
+  if(sel && sel.value!==wanted) sel.value=wanted;
+  row.tr.dataset.ingredientId=ing?.id||"";
+  row.tr._ingredientSnapshot=ing?{...ing}:null;
+ }
+}
+function starterStabilizerName(){
+ return isSorbetMode()?"Stabilizer / Emulsifier F.C.":"Stabilizer / Emulsifier C.H.";
+}
+function addStarterRows(){
+ addRow(starterStabilizerName(),"",false,false);
+ addRow("","",false,false);
+}
+function syncStarterStabilizer(){
+ const starterNames=["Stabilizer / Emulsifier F.C.","Stabilizer / Emulsifier C.H."];
+ const row=allRows().find(r=>!r.auto && starterNames.includes(r.name) && r.qty===0);
+ if(row){
+   row.tr.querySelector(".ing").value=starterStabilizerName();
+ }
+}
+function addRow(name="",qty="",auto=false,doRecalc=true,excluded=false,ingredientId="",ingredientSnapshot=null){
+ const tr=document.createElement("tr");
+ tr.dataset.auto=auto?"1":"0";
+ let linkedIngredient=ingredients.find(x=>x.id===ingredientId) || ingredients.find(x=>x.name===name);
+ if(!linkedIngredient && ingredientSnapshot && ingredientSnapshot.name){
+   linkedIngredient={...ingredientSnapshot};
+ }
+ if(!linkedIngredient && name){
+   linkedIngredient={id:ingredientId||"",name,sugars:0,fats:0,msnf:0,other:0,solids:0,water:0,pac:0,sp:0};
+ }
+ if(linkedIngredient){
+   if(linkedIngredient.id) tr.dataset.ingredientId=linkedIngredient.id;
+   name=linkedIngredient.name||name;
+   tr._ingredientSnapshot={...linkedIngredient};
+ }
+ const selClass=auto?"ing auto":"ing green";
+ const qtyClass=auto?"qty auto":"qty green";
+ const selAttrs=auto?' disabled aria-label="Automatic ingredient"':' onchange="recalc()"';
+ const qtyAttrs=auto?' readonly aria-label="Automatically calculated quantity"':' oninput="recalc()"';
+ const deleteBtn=auto?'':'<button type="button" class="danger" onclick="this.closest(\'tr\').remove();recalc()">×</button>';
+ const excludeControl=auto?'—':'<label title="'+escapeAttr(currentLanguage==='es'?'Excluir este ingrediente de los cálculos y del total del lote':'Exclude this ingredient from formula calculations and batch total')+'"><input class="exclude" type="checkbox" '+(excluded?'checked ':'')+'onchange="recalc()"> '+escapeHTML(t('exclude'))+'</label>';
+ tr.innerHTML='<td class="rownum"></td><td class="name"><select class="'+selClass+'"'+selAttrs+'>'+optionHTML(name)+'</select></td><td><input class="'+qtyClass+'" type="number" step="any" value="'+escapeAttr(qty)+'"'+qtyAttrs+'></td><td class="exclude-cell">'+excludeControl+'</td><td class="mix">—</td><td class="sug">—</td><td class="fat">—</td><td class="msnf">—</td><td class="other">—</td><td class="solids">—</td><td class="water">—</td><td class="pac">—</td><td class="sp">—</td><td>'+deleteBtn+'</td>';
+ $("ingredientRows").appendChild(tr);
+ const sel=tr.querySelector(".ing");
+ sel.addEventListener("change",()=>{
+   const chosen=ingredients.find(x=>x.name===sel.value);
+   tr.dataset.ingredientId=chosen?.id||"";
+   tr._ingredientSnapshot=chosen?{...chosen}:(sel.value?{id:"",name:sel.value,sugars:0,fats:0,msnf:0,other:0,solids:0,water:0,pac:0,sp:0}:null);
+ });
+ if(doRecalc) recalc();
+}
+function clearRows(doRecalc=true){$("ingredientRows").innerHTML="";if(doRecalc)recalc()}
+function allRows(){
+ return [...document.querySelectorAll("#ingredientRows tr")].map(tr=>{
+   const selectedName=tr.querySelector(".ing").value, qty=n(tr.querySelector(".qty").value);
+   const live=ingredients.find(x=>x.name===selectedName) || ingredients.find(x=>x.id===tr.dataset.ingredientId);
+   const ing=ingredientComposition(live || tr._ingredientSnapshot || (selectedName?{id:tr.dataset.ingredientId||"",name:selectedName,sugars:0,fats:0,msnf:0,other:0,solids:0,water:0,pac:0,sp:0}:null));
+   if(live){ tr.dataset.ingredientId=live.id||""; tr._ingredientSnapshot={...live}; }
+   const excluded=!!tr.querySelector(".exclude")?.checked;
+   return {name:ing?.name||selectedName,ingredientId:ing?.id||tr.dataset.ingredientId||"",qty,ing,tr,auto:tr.dataset.auto==="1",excluded};
+ }).filter(x=>x.name);
+}
+function getRows(){ return allRows().filter(x=>x.qty!==0 && !x.excluded); }
+function setAutoQty(name,qty){
+ const row=allRows().find(r=>r.auto && r.name===name);
+ if(row) row.tr.querySelector(".qty").value=Number.isFinite(qty)?round1(qty).toFixed(1):"";
+}
+function solveMilkComponents(total,fat,msnf){
+ const wM=.875,fM=.035,mM=.09;
+ const wC=.592,fC=.35,mC=.058;
+ const wP=.04,fP=.01,mP=.95;
+ const water=total-fat-msnf;
+ const det = wM*(fC*mP-fP*mC)-wC*(fM*mP-fP*mM)+wP*(fM*mC-fC*mM);
+ if(Math.abs(det)<1e-12) return [NaN,NaN,NaN];
+ const milk=(water*(fC*mP-fP*mC)-wC*(fat*mP-fP*msnf)+wP*(fat*mC-fC*msnf))/det;
+ const cream=(wM*(fat*mP-msnf*fP)-water*(fM*mP-fP*mM)+wP*(fM*msnf-fat*mM))/det;
+ const powder=(wM*(fC*msnf-fat*mC)-wC*(fM*msnf-fat*mM)+water*(fM*mC-fC*mM))/det;
+ return [milk,cream,powder];
+}
+function renderRecipeTypeOptions(selectedId){
+ const sel=$("recipeType"); if(!sel)return;
+ const wanted=selectedId||sel.value||"gelato";
+ sel.innerHTML=recipeTypes.map(x=>'<option value="'+escapeAttr(x.id)+'">'+escapeHTML(x.name)+'</option>').join("");
+ sel.value=recipeTypes.some(x=>x.id===wanted)?wanted:(recipeTypes.some(x=>x.id==="gelato")?"gelato":recipeTypes[0]?.id||"");
+}
+function renderRecipeTypes(){
+ const el=$("typeRows"); if(!el)return; el.innerHTML="";
+ recipeTypes.forEach((x,i)=>{
+   const tr=document.createElement("tr");
+   tr.innerHTML='<td class="name"><input data-i="'+i+'" data-k="name" value="'+escapeAttr(x.name)+'"></td>'+
+    ['sugar','fat','msnf','solids','pac','sp','serving','targetFrozen'].map(k=>'<td><input type="number" step="0.01" data-i="'+i+'" data-k="'+k+'" value="'+escapeAttr(String(x[k]))+'"></td>').join("")+
+    '<td><input type="checkbox" data-i="'+i+'" data-k="waterBase" '+(x.waterBase?'checked':'')+'></td>'+
+    '<td><button type="button" class="danger" onclick="deleteRecipeType('+i+')">×</button></td>';
+   el.appendChild(tr);
+ });
+ el.querySelectorAll("input").forEach(inp=>inp.addEventListener("change",()=>{
+   const i=+inp.dataset.i,k=inp.dataset.k; if(!recipeTypes[i])return;
+   if(k==="name") recipeTypes[i][k]=inp.value.trim()||("Recipe Type "+(i+1));
+   else if(k==="waterBase") recipeTypes[i][k]=!!inp.checked;
+   else recipeTypes[i][k]=n(inp.value);
+   storageSet("gelatoRecipeTypes",recipeTypes);
+   const selected=$("recipeType")?.value; renderRecipeTypeOptions(selected);
+ }));
+}
+function newRecipeType(){
+ const p={id:makeRecipeTypeId(),name:currentLanguage==='es'?"Nuevo tipo":"New Type",sugar:n($("targetSugar").value),fat:n($("targetFat").value),msnf:n($("targetMSNF").value),solids:n($("targetSolids").value),pac:n($("targetPAC").value),sp:n($("targetSP").value),serving:n($("serving").value),targetFrozen:n($("targetFrozen").value),waterBase:false};
+ recipeTypes.push(p); storageSet("gelatoRecipeTypes",recipeTypes); renderRecipeTypes(); renderRecipeTypeOptions($("recipeType")?.value);
+ const rows=$("typeRows").querySelectorAll("tr"); if(rows.length){const first=rows[rows.length-1].querySelector('input[data-k="name"]'); if(first){first.focus();first.select();}}
+}
+function deleteRecipeType(i){
+ if(recipeTypes.length<=1)return; if(!confirm(t("deleteTypeConfirm")))return;
+ const removed=recipeTypes[i]; const selected=$("recipeType")?.value; recipeTypes.splice(i,1); storageSet("gelatoRecipeTypes",recipeTypes);
+ renderRecipeTypes(); renderRecipeTypeOptions(selected===removed?.id?recipeTypes[0]?.id:selected);
+}
+function applyRecipeTypePreset(){
+ const p=recipeTypeById($("recipeType").value);
+ $("targetSugar").value=p.sugar;
+ $("targetFat").value=p.fat;
+ $("targetMSNF").value=p.msnf;
+ $("targetSolids").value=p.solids;
+ $("targetPAC").value=p.pac;
+ $("targetSP").value=p.sp;
+ if(Number.isFinite(p.serving)) $("serving").value=p.serving;
+ if(Number.isFinite(p.targetFrozen)) $("targetFrozen").value=p.targetFrozen;
+ syncStarterStabilizer();
+ syncSorbetUI();
+ recalc();
+}
+function isSorbetMode(){return !!recipeTypeById($("recipeType").value).waterBase;}
+function syncSorbetUI(){
+ const on=isSorbetMode();
+ ["targetFat","targetMSNF"].forEach(id=>{$(id).disabled=on;});
+ const dairy=["Whole milk (3,5% fats)","Cream 35% fats","Skimmed milk powder"];
+ allRows().filter(r=>r.auto).forEach(r=>{
+   if(dairy.includes(r.name)) r.tr.style.display=on?"none":"";
+   if(r.name==="Water") r.tr.style.display=on?"":"none";
+ });
+}
+function calculateAutoAmounts(dexPercent,thirdPercent){
+ const batch=n($("batch").value), sorbet=isSorbetMode();
+ if(!(batch>0) || !Number.isFinite(dexPercent) || !Number.isFinite(thirdPercent) ||
+    dexPercent<0 || thirdPercent<0 || dexPercent+thirdPercent>100) return {error:"Invalid batch or sugar proportions"};
+ const manual=allRows().filter(r=>!r.auto&&!r.excluded&&r.qty!==0&&r.ing);
+ const totals={qty:0,sugars:0,fats:0,msnf:0,other:0,solids:0,water:0,pac:0,sp:0};
+ for(const r of manual){
+   if(r.qty<0) return {error:"Manual ingredient quantities cannot be negative"};
+   const ing=ingredientComposition(r.ing);
+   totals.qty+=r.qty;
+   for(const k of ["sugars","fats","msnf","other","solids","water","pac","sp"]) totals[k]+=r.qty*n(ing[k])/100;
+ }
+ const residualSugar=batch*n($("targetSugar").value)/100-totals.sugars;
+ const thirdName=selectedThirdSugarName(), thirdIng=selectedThirdSugarIngredient();
+ const sucIng=ingredients.find(x=>x.name==="Sucrose"), dexIng=ingredients.find(x=>x.name==="Dextrose");
+ const sucFraction=n(sucIng?.sugars)/100, dexFraction=n(dexIng?.sugars)/100, thirdFraction=n(thirdIng?.sugars)/100;
+ if(!(sucFraction>0&&dexFraction>0&&thirdFraction>0)) return {error:"A selected sugar has no valid sugar composition"};
+ if(["Sucrose","Dextrose"].includes(thirdName)) return {error:"Choose a distinct third sugar"};
+ const sugar=residualSugar;
+ const amounts={"Sucrose":sugar*(100-dexPercent-thirdPercent)/100/sucFraction,
+  "Dextrose":sugar*dexPercent/100/dexFraction};
+ amounts[thirdName]=sugar*thirdPercent/100/thirdFraction;
+ const sugarPhysical=Object.values(amounts).reduce((a,b)=>a+b,0);
+ if(sorbet){
+   amounts["Whole milk (3,5% fats)"]=0;
+   amounts["Cream 35% fats"]=0;
+   amounts["Skimmed milk powder"]=0;
+   amounts["Water"]=batch-totals.qty-sugarPhysical;
+ }else{
+   amounts["Water"]=0;
+   const dairyTotal=batch-totals.qty-sugarPhysical;
+   const dairyFat=batch*n($("targetFat").value)/100-totals.fats;
+   const dairyMSNF=batch*n($("targetMSNF").value)/100-totals.msnf;
+   const [milk,cream,powder]=solveMilkComponents(dairyTotal,dairyFat,dairyMSNF);
+   amounts["Whole milk (3,5% fats)"]=milk;
+   amounts["Cream 35% fats"]=cream;
+   amounts["Skimmed milk powder"]=powder;
+ }
+ if(Object.values(amounts).some(v=>!Number.isFinite(v)))
+   return {error:"The current targets produce an invalid calculation; check the ingredient data and targets"};
+ return {amounts,totals,batch};
+}
+function evaluateSugarMatrix(dexPercent,maltoPercent){
+ const candidate=calculateAutoAmounts(dexPercent,maltoPercent);
+ if(!candidate.amounts) return null;
+ const {amounts,totals,batch}=candidate;
+ let pac=totals.pac,sp=totals.sp,solids=totals.solids,msnf=totals.msnf;
+ for(const [name,qty] of Object.entries(amounts)){
+   const ing=ingredientComposition(ingredients.find(x=>x.name===name));
+   if(!ing) return null;
+   pac+=qty*n(ing.pac)/100; sp+=qty*n(ing.sp)/100;
+   solids+=qty*ing.solids/100; msnf+=qty*ing.msnf/100;
+ }
+ const actualPAC=pac/batch*100,actualSP=sp/batch*100;
+ const actualSolids=solids/batch*100,actualMSNF=msnf/batch*100;
+ const waterFrac=1-actualSolids/100;
+ let actualFrozen=0,fp=NaN;
+ if(waterFrac>0){
+   const fpdSu=(-9e-6)*Math.pow(actualPAC/waterFrac,2)-0.0612*(actualPAC/waterFrac);
+   const fpdSa=actualMSNF*-2.37/(100-actualSolids);
+   fp=fpdSu+fpdSa;
+   const serving=n($("serving").value);
+   if(Number.isFinite(serving)&&serving<fp&&serving<0)
+     actualFrozen=Math.max(0,Math.min(100,100*(1-1.18*Math.abs(fp)/Math.abs(serving))));
+ }
+ const targetPAC=n($("targetPAC").value),targetSP=n($("targetSP").value);
+ const error=Math.pow((actualPAC-targetPAC)/Math.max(Math.abs(targetPAC),1),2)+
+             Math.pow((actualSP-targetSP)/Math.max(Math.abs(targetSP),1),2);
+ return {dexPercent,maltoPercent,sucPercent:100-dexPercent-maltoPercent,actualPAC,actualSP,actualFrozen,fp,error};
+}
+function autoCalculateSugarMatrix(){
+ if(currentMode==="manual") return;
+ markSolver("pacpod");
+ const batch=n($("batch").value);
+ if(batch<=0){ $("status").textContent="Enter a batch size before calculating the sugar matrix"; return; }
+ let best=null;
+ for(let dex=0;dex<=60;dex+=1){
+   for(let malto=0;malto<=40;malto+=1){
+     if(dex+malto>90) continue;
+     const r=evaluateSugarMatrix(dex,malto);
+     if(r && (!best || r.error<best.error)) best=r;
+   }
+ }
+ if(best){
+   const d0=best.dexPercent, m0=best.maltoPercent;
+   for(let dex=Math.max(0,d0-1);dex<=Math.min(60,d0+1)+1e-9;dex+=0.1){
+     for(let malto=Math.max(0,m0-1);malto<=Math.min(40,m0+1)+1e-9;malto+=0.1){
+       if(dex+malto>90) continue;
+       const r=evaluateSugarMatrix(dex,malto);
+       if(r && r.error<best.error) best=r;
+     }
+   }
+ }
+ if(!best){
+   $("status").textContent="No workable sugar matrix found for these targets and ingredients";
+   return;
+ }
+ const oldDex=$("dextrose").value,oldThird=$("maltodextrin").value;
+ $("dextrose").value=best.dexPercent.toFixed(1);
+ $("maltodextrin").value=best.maltoPercent.toFixed(1);
+ if(!autoBalance()){$("dextrose").value=oldDex;$("maltodextrin").value=oldThird;return;}
+ recalc();
+ $("status").textContent="Sugar matrix set: "+best.sucPercent.toFixed(1)+"% sucrose • "+best.dexPercent.toFixed(1)+"% dextrose • "+best.maltoPercent.toFixed(1)+"% "+selectedThirdSugarName();
+}
+function autoCalculateSugarMatrixFromServing(){
+ if(currentMode==="manual") return;
+ markSolver("serving");
+ const batch=n($("batch").value), targetFrozen=n($("targetFrozen").value), serving=n($("serving").value);
+ if(batch<=0){ $("status").textContent="Enter a batch size before calculating the sugar matrix"; return; }
+ if(!Number.isFinite(serving) || serving>=0){ $("status").textContent="Enter a serving temperature below 0°C"; return; }
+ if(!Number.isFinite(targetFrozen) || targetFrozen<0 || targetFrozen>100){ $("status").textContent="Target frozen water must be between 0% and 100%"; return; }
+ const targetSP=n($("targetSP").value);
+ const score=(r)=>{
+   const frozenErr=(r.actualFrozen-targetFrozen)/Math.max(targetFrozen,10);
+   const spErr=(r.actualSP-targetSP)/Math.max(Math.abs(targetSP),10);
+   return 4*frozenErr*frozenErr + spErr*spErr + r.maltoPercent*1e-8;
+ };
+ let best=null, bestScore=Infinity;
+ for(let dex=0;dex<=70;dex+=1){
+   for(let malto=0;malto<=45;malto+=1){
+     if(dex+malto>95) continue;
+     const r=evaluateSugarMatrix(dex,malto);
+     if(!r) continue;
+     const sc=score(r);
+     if(sc<bestScore){ best=r; bestScore=sc; }
+   }
+ }
+ if(best){
+   const d0=best.dexPercent, m0=best.maltoPercent;
+   for(let dex=Math.max(0,d0-1.5);dex<=Math.min(70,d0+1.5)+1e-9;dex+=0.05){
+     for(let malto=Math.max(0,m0-1.5);malto<=Math.min(45,m0+1.5)+1e-9;malto+=0.05){
+       if(dex+malto>95) continue;
+       const r=evaluateSugarMatrix(dex,malto);
+       if(!r) continue;
+       const sc=score(r);
+       if(sc<bestScore){ best=r; bestScore=sc; }
+     }
+   }
+ }
+ if(!best){ $("status").textContent="No workable sugar matrix found for that serving target and recipe"; return; }
+ const oldDex=$("dextrose").value,oldThird=$("maltodextrin").value;
+ $("dextrose").value=best.dexPercent.toFixed(1);
+ $("maltodextrin").value=best.maltoPercent.toFixed(1);
+ if(!autoBalance()){$("dextrose").value=oldDex;$("maltodextrin").value=oldThird;return;}
+ recalc();
+ $("status").textContent="Serving-behavior matrix: "+best.sucPercent.toFixed(1)+"% sucrose • "+best.dexPercent.toFixed(1)+"% dextrose • "+best.maltoPercent.toFixed(1)+"% "+selectedThirdSugarName()+" — predicts "+best.actualFrozen.toFixed(1)+"% frozen at "+serving.toFixed(1)+"°C; POD "+best.actualSP.toFixed(1);
+}
+
+function autoBalance(){
+ if(currentMode==="manual") return true;
+ syncThirdSugarAutoRow();
+ const candidate=calculateAutoAmounts(n($("dextrose").value),n($("maltodextrin").value));
+ if(!candidate.amounts){
+   $("status").textContent=candidate.error;
+   return false;
+ }
+ syncSorbetUI();
+ const rows=allRows().filter(r=>r.auto);
+ for(const [name] of Object.entries(candidate.amounts)){
+   if(!rows.some(r=>r.name===name)){
+     $("status").textContent="Automatic ingredient row missing: "+name;
+     return false;
+   }
+   if(!ingredients.some(ing=>ing.name===name)){
+     $("status").textContent="Ingredient data missing: "+name;
+     return false;
+   }
+ }
+ for(const [name,qty] of Object.entries(candidate.amounts)) setAutoQty(name,qty);
+ if($("status").textContent.startsWith("These targets require") ||
+    $("status").textContent.startsWith("Manual ingredients") ||
+    $("status").textContent.startsWith("Automatic ingredient") ||
+    $("status").textContent.startsWith("Ingredient data missing") ||
+    $("status").textContent.startsWith("Invalid batch") ||
+    $("status").textContent.startsWith("A selected sugar")) $("status").textContent="";
+ return true;
+}
+
+function drawFreezeCurve(fp,waterFrac){
+ const canvas=$("freezeCurve");
+ if(!canvas) return;
+ const rect=canvas.getBoundingClientRect();
+ const dpr=window.devicePixelRatio||1;
+ const w=Math.max(320,Math.round(rect.width||900)), h=340;
+ canvas.style.width="100%"; canvas.style.height=h+"px";
+ canvas.width=Math.round(w*dpr); canvas.height=Math.round(h*dpr);
+ const ctx=canvas.getContext("2d"); ctx.setTransform(dpr,0,0,dpr,0,0);
+ ctx.clearRect(0,0,w,h);
+ const pad={l:68,r:22,t:18,b:52}, pw=w-pad.l-pad.r, ph=h-pad.t-pad.b;
+ const xmin=0,xmax=100,ymin=-25,ymax=0;
+ const X=pct=>pad.l+(pct-xmin)/(xmax-xmin)*pw;
+ const Y=temp=>pad.t+(ymax-temp)/(ymax-ymin)*ph;
+ ctx.font="12px system-ui,-apple-system,Segoe UI,sans-serif"; ctx.fillStyle="#5f7377"; ctx.strokeStyle="rgba(77,132,139,.16)"; ctx.lineWidth=1;
+ for(let pct=0;pct<=100;pct+=5){
+   const px=X(pct); ctx.beginPath(); ctx.moveTo(px,pad.t); ctx.lineTo(px,pad.t+ph); ctx.stroke();
+   if(pct%10===0) ctx.fillText(pct+"%",px-11,h-22);
+ }
+ for(let temp=0;temp>=-25;temp-=1){
+   const py=Y(temp); ctx.beginPath(); ctx.moveTo(pad.l,py); ctx.lineTo(w-pad.r,py); ctx.stroke();
+   if(temp%5===0) ctx.fillText(temp+"°C",14,py+4);
+ }
+ ctx.fillStyle="#263238"; ctx.fillText("Water frozen (%)",w/2-45,h-4);
+ ctx.save(); ctx.translate(16,h/2+38); ctx.rotate(-Math.PI/2); ctx.fillText("Temperature (°C)",0,0); ctx.restore();
+ if(!Number.isFinite(fp)||waterFrac<=0) return;
+ const frozenAt=t=>{
+   if(!Number.isFinite(t) || t>=fp || t>=0) return 0;
+   const absT=Math.abs(t), absFP=Math.abs(fp);
+   if(absT<=0) return 0;
+   const frozen=100*(1-(1.18*absFP/absT));
+   return Math.max(0,Math.min(100,frozen));
+ };
+ const curveGrad=ctx.createLinearGradient(pad.l,0,w-pad.r,0); curveGrad.addColorStop(0,"#6bb6d6"); curveGrad.addColorStop(.55,"#4b9b9a"); curveGrad.addColorStop(1,"#78a85f"); ctx.strokeStyle=curveGrad; ctx.lineWidth=4; ctx.beginPath(); let started=false;
+ for(let t=ymax;t>=ymin-1e-9;t-=0.25){const pct=frozenAt(t),px=X(pct),py=Y(t);if(!started){ctx.moveTo(px,py);started=true}else ctx.lineTo(px,py)} ctx.stroke();
+ const serving=n($("serving").value);
+ if(serving>=ymin&&serving<=ymax){const sx=X(frozenAt(serving)),sy=Y(serving);ctx.strokeStyle="#e46f86";ctx.lineWidth=1.8;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(pad.l,sy);ctx.lineTo(w-pad.r,sy);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle="#e46f86";ctx.beginPath();ctx.arc(sx,sy,6,0,Math.PI*2);ctx.fill();ctx.fillText(fmt(frozenAt(serving),1)+"% / "+fmt(serving,1)+"°C",Math.min(w-120,sx+8),Math.max(28,sy-8));}
+ if(fp>=ymin&&fp<=ymax){const fpy=Y(fp);ctx.fillStyle="#567d6a";ctx.fillText("Mix FP "+fmt(fp,2)+"°C",pad.l+6,Math.max(30,fpy-6));}
+}
+
+function drawFormulaRadar(values,targets){
+ const canvas=$("formulaRadar");
+ if(!canvas) return;
+ const rect=canvas.getBoundingClientRect();
+ const dpr=window.devicePixelRatio||1;
+ const w=Math.max(420,Math.min(760,Math.round(rect.width||700))), h=380;
+ canvas.style.width="100%"; canvas.style.height=h+"px";
+ canvas.width=Math.round(w*dpr); canvas.height=Math.round(h*dpr);
+ const ctx=canvas.getContext("2d"); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,w,h);
+ const cx=w/2, cy=h/2+8, radius=Math.min(w*0.32,h*0.34);
+ const axes=[
+   {key:"fat",label:"Fat",max:16,suffix:"%"},
+   {key:"sp",label:"Sweetness",max:30,suffix:" POD"},
+   {key:"softness",label:"Softness",max:40,suffix:""},
+   {key:"solids",label:"Solids / Body",max:50,suffix:"%"},
+   {key:"sugar",label:"Sugar",max:30,suffix:"%"},
+   {key:"msnf",label:"Milk Solids",max:14,suffix:"%"}
+ ];
+ const nA=axes.length;
+ const pt=(i,score,r=radius)=>{const a=-Math.PI/2+i*2*Math.PI/nA;return [cx+Math.cos(a)*r*score/100,cy+Math.sin(a)*r*score/100]};
+ ctx.font="12px system-ui,-apple-system,Segoe UI,sans-serif";
+ ctx.textAlign="center"; ctx.textBaseline="middle";
+ for(let ring=1;ring<=5;ring++){
+   ctx.strokeStyle=ring===5?"#b5cfd1":"rgba(83,132,137,.16)"; ctx.lineWidth=1; ctx.beginPath();
+   for(let i=0;i<nA;i++){const p=pt(i,ring*20);if(i===0)ctx.moveTo(...p);else ctx.lineTo(...p)}
+   ctx.closePath();ctx.stroke();
+ }
+ for(let i=0;i<nA;i++){
+   const edge=pt(i,100); ctx.strokeStyle="rgba(83,132,137,.20)";ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(...edge);ctx.stroke();
+   const a=-Math.PI/2+i*2*Math.PI/nA, lx=cx+Math.cos(a)*(radius+40), ly=cy+Math.sin(a)*(radius+30);
+   const ax=axes[i], raw=values[ax.key];
+   ctx.fillStyle="#263238";ctx.font="600 12px system-ui,-apple-system,Segoe UI,sans-serif";ctx.fillText(ax.label,lx,ly-8);
+   ctx.fillStyle="#667085";ctx.font="11px system-ui,-apple-system,Segoe UI,sans-serif";
+   const val=Number.isFinite(raw)?fmt(raw,1)+ax.suffix:"--"; ctx.fillText(val,lx,ly+8);
+ }
+ const score=(obj,ax)=>Math.max(0,Math.min(100,(n(obj[ax.key])/ax.max)*100));
+ const polygon=(obj,stroke,fill,dashed)=>{
+   ctx.save();ctx.strokeStyle=stroke;ctx.fillStyle=fill;ctx.lineWidth=2.5;ctx.setLineDash(dashed?[6,4]:[]);ctx.beginPath();
+   axes.forEach((ax,i)=>{const p=pt(i,score(obj,ax));if(i===0)ctx.moveTo(...p);else ctx.lineTo(...p)});ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+ };
+ polygon(targets,"#e46f86","rgba(239,154,169,0.12)",true);
+ polygon(values,"#3c7f82","rgba(185,220,237,0.28)",false);
+ ctx.textAlign="left";ctx.textBaseline="alphabetic";ctx.font="11px system-ui,-apple-system,Segoe UI,sans-serif";
+ ctx.fillStyle="#3c7f82";ctx.fillRect(16,h-28,18,4);ctx.fillStyle="#36565a";ctx.fillText("Current formula",40,h-23);
+ ctx.strokeStyle="#e46f86";ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(145,h-27);ctx.lineTo(163,h-27);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle="#c85f73";ctx.fillText("Target",169,h-23);
+}
+
+function recalc(){
+ autoBalance();
+ const batch=n($("batch").value), rows=getRows(), sum=rows.reduce((a,r)=>a+r.qty,0);
+ let sums={sugars:0,fats:0,msnf:0,other:0,solids:0,water:0,pac:0,sp:0};
+ rows.forEach(r=>{
+   const x=ingredientComposition(r.ing),q=r.qty;
+   Object.keys(sums).forEach(k=>sums[k]+=q*(n(x[k])/100));
+ });
+ const trs=[...document.querySelectorAll("#ingredientRows tr")];
+ trs.forEach((tr,i)=>{
+   const selectedName=tr.querySelector(".ing").value,q=n(tr.querySelector(".qty").value),x=ingredients.find(z=>z.name===selectedName)||ingredients.find(z=>z.id===tr.dataset.ingredientId)||tr._ingredientSnapshot||null;
+   const composition=ingredientComposition(x);
+   tr.querySelector(".rownum").textContent=i+1;
+   const excluded=!!tr.querySelector(".exclude")?.checked;
+   tr.style.opacity=excluded?"0.55":"1";
+   tr.querySelector(".mix").textContent=excluded?t("excluded"):(batch?fmt(q/batch*100,2)+"%":"—");
+   if(x&&q&&!excluded){tr.querySelector(".sug").textContent=fmt(q*composition.sugars/100,1);tr.querySelector(".fat").textContent=fmt(q*composition.fats/100,1);tr.querySelector(".msnf").textContent=fmt(q*composition.msnf/100,1);tr.querySelector(".other").textContent=fmt(q*composition.other/100,1);tr.querySelector(".solids").textContent=fmt(q*composition.solids/100,1);tr.querySelector(".water").textContent=fmt(q*composition.water/100,1);tr.querySelector(".pac").textContent=fmt(q*composition.pac/100,1);tr.querySelector(".sp").textContent=fmt(q*composition.sp/100,1);}
+   else ["sug","fat","msnf","other","solids","water","pac","sp"].forEach(c=>tr.querySelector("."+c).textContent=excluded?t("excluded"):"—");
+ });
+ const pct=k=>batch?sums[k]/batch*100:0;
+ $("sucrose").value=fmt(100-n($("dextrose").value)-n($("maltodextrin").value),2)+"%";
+ $("outTS").textContent=fmt(pct("solids"),2)+"%";
+ $("outPAC").textContent=fmt(pct("pac"),2);
+ $("outMSNF").textContent=fmt(pct("msnf"),2)+"%";
+ $("outFrozen").textContent="—";
+ $("outPACn").value=fmt(pct("pac")/(100-pct("solids"))*100,2);
+ const pac=pct("pac"), msnf=pct("msnf");
+ const waterFrac=1-pct("solids")/100;
+ $("outWater").value=fmt(waterFrac*100,2)+"%";
+ let fpdSu="—", fpdSa="—", fp="—", ice="—", frozen="—";
+ if(waterFrac>0 && pac>=0){
+   const serving=n($("serving").value);
+   fpdSu=((-9e-6)*Math.pow((pac/waterFrac),2) - (0.0612*(pac/waterFrac)));
+   fpdSa=msnf*-2.37/(100-pct("solids"));
+   fp=fpdSu+fpdSa;
+   if(Number.isFinite(serving) && serving<fp && serving<0){
+      const absT=Math.abs(serving), absFP=Math.abs(fp);
+      frozen=Math.max(0,Math.min(1,1-(1.18*absFP/absT)));
+      ice=frozen*waterFrac;
+   }
+ }
+ $("outFPDsu").value=fmt(fpdSu,3);
+ $("outFPDsa").value=fmt(fpdSa,3);
+ $("outFP").value=fmt(fp,3);
+ $("outIce").value=fmt(ice*100,2)+"%";
+ $("outFrozen").textContent=fmt(frozen*100,2)+"%";
+ $("outSugar").value=fmt(pct("sugars"),2)+"%";
+ $("outFat").value=fmt(pct("fats"),2)+"%";
+ $("outFrozenSolids").value=fmt(pct("msnf")+ice*100+pct("fats")+pct("other"),2)+"%";
+ $("outOther").value=fmt(pct("other"),2)+"%";
+ $("outPACpct").value=fmt(pac,2);
+ $("outSPpct").textContent=fmt(pct("sp"),2);
+ $("outVariance").value=fmt(batch-sum,1);
+
+ const setOffTarget=(el,actual,target)=>{
+   if(!el) return;
+   el.classList.toggle("off-target", Math.abs(actual-target)>2);
+ };
+ setOffTarget($("outTS").closest(".card"),pct("solids"),n($("targetSolids").value));
+ setOffTarget($("outPAC").closest(".card"),pac,n($("targetPAC").value));
+ setOffTarget($("outMSNF").closest(".card"),pct("msnf"),n($("targetMSNF").value));
+ setOffTarget($("outSugar"),pct("sugars"),n($("targetSugar").value));
+ setOffTarget($("outFat"),pct("fats"),n($("targetFat").value));
+
+ $("outOther").classList.remove("off-target");
+ setOffTarget($("outPACpct"),pac,n($("targetPAC").value));
+ setOffTarget($("outSPpct").closest(".card"),pct("sp"),n($("targetSP").value));
+ drawFreezeCurve(Number.isFinite(fp)?fp:NaN,waterFrac);
+ const actualFrozenPct=Number.isFinite(frozen)?frozen*100:0;
+ drawFormulaRadar(
+   {fat:pct("fats"),sp:pct("sp"),softness:Math.max(0,100-actualFrozenPct),solids:pct("solids"),sugar:pct("sugars"),msnf:pct("msnf")},
+   {fat:n($("targetFat").value),sp:n($("targetSP").value),softness:Math.max(0,100-n($("targetFrozen").value)),solids:n($("targetSolids").value),sugar:n($("targetSugar").value),msnf:n($("targetMSNF").value)}
+ );
+}
+["batch","targetSugar","targetFat","targetMSNF","targetSolids","targetPAC","targetSP","serving","targetFrozen","dextrose","maltodextrin"].forEach(id=>$(id).addEventListener("input",recalc));
+$("recipeType").addEventListener("change",applyRecipeTypePreset);
+$("thirdSugar").addEventListener("change",()=>{syncThirdSugarAutoRow();recalc();});
+window.addEventListener("resize",()=>recalc());
+
+function recipePayload(){
+ return {name:$("recipeName").value.trim()||"Untitled recipe", method:$("method").value.trim(), batch:n($("batch").value), mode:currentMode, params:{
+ sugar:n($("targetSugar").value),fat:n($("targetFat").value),msnf:n($("targetMSNF").value),other:defaults.other,solids:n($("targetSolids").value),pac:n($("targetPAC").value),sp:n($("targetSP").value),serving:n($("serving").value),targetFrozen:n($("targetFrozen").value),dextrose:n($("dextrose").value),maltodextrin:n($("maltodextrin").value),thirdSugar:selectedThirdSugarName(),recipeType:$("recipeType").value
+ }, rows:captureCurrentRows().map(r=>({name:r.name,ingredientId:r.ingredientId||"",ingredientSnapshot:r.ingredientSnapshot||null,qty:r.qty,auto:!!r.auto,excluded:!!r.excluded})), saved:new Date().toISOString()};
+}
+function saveRecipe(){
+ const r=recipePayload();
+ let action="saved";
+ if(activeRecipeIndex!==null && recipes[activeRecipeIndex]){
+   recipes[activeRecipeIndex]=r;
+   action="updated";
+ } else {
+   recipes.push(r);
+   activeRecipeIndex=recipes.length-1;
+ }
+ const persisted=storageSet("gelatoRecipes",recipes);
+ $("status").textContent=action==="updated"?(persisted?t("recipeUpdated"):t("recipeUpdatedSession")):(persisted?t("recipeSaved"):t("recipeSavedSession"));
+ renderRecipes();
+ updateEditingStatus();
+ setTimeout(()=>{if($("status").textContent.startsWith("Recipe ")) $("status").textContent="";},1800);
+}
+function saveRecipeAs(){
+ const current=$("recipeName").value.trim()||t("untitled");
+ const suggested=(activeRecipeIndex!==null)?current+t("copy"):current;
+ const newName=window.prompt(t("saveAsPrompt"),suggested);
+ if(newName===null) return;
+ const cleanName=newName.trim();
+ if(!cleanName) return;
+ $("recipeName").value=cleanName;
+ const r=recipePayload();
+ r.name=cleanName;
+ recipes.push(r);
+ activeRecipeIndex=recipes.length-1;
+ const persisted=storageSet("gelatoRecipes",recipes);
+ $("status").textContent=persisted?t("savedAsNew"):t("savedAsNewSession");
+ renderRecipes();
+ updateEditingStatus();
+ setTimeout(()=>{if($("status").textContent.startsWith("Saved as")) $("status").textContent="";},1800);
+}
+function printRecipe(){
+ const name=$("recipeName").value.trim()||t("untitled");
+ const method=$("method").value.trim();
+ const typeLabel=($("recipeType").selectedOptions[0]||{}).textContent||$("recipeType").value;
+ const modeLabel=currentMode==="manual"?t("manual"):t("direct");
+ const included=allRows().filter(r=>!r.excluded && r.ing && r.qty>0);
+ const ingredientRows=included.length
+   ? included.map(r=>{const d=Math.abs(r.qty)<0.1?3:(Math.abs(r.qty)<1?2:1);return '<tr><td>'+escapeHTML(r.name)+'</td><td>'+fmt(r.qty,d)+' g</td></tr>';}).join("")
+   : '<tr><td colspan="2">'+escapeHTML(t('noIngredients'))+'</td></tr>';
+ const methodHTML=method?escapeHTML(method):'<span style="color:#777">'+escapeHTML(t('noMethod'))+'</span>';
+ const kpis=[
+   [t("batchPrint"),fmt(n($("batch").value),0)+" g"],
+   [t("totalSolids"),$("outTS").textContent],
+   ["PAC",$("outPAC").textContent],
+   ["POD",$("outSPpct").textContent],
+   [t("sugarPrint"),$("outSugar").value],
+   [t("fatPrint"),$("outFat").value],
+   ["MSNF",$("outMSNF").textContent],
+   [t("freezingPrint"),$("outFP").value+" °C"],
+   [t("servingPrint"),fmt(n($("serving").value),1)+" °C"],
+   [t("waterFrozenPrint"),$("outFrozen").textContent]
+ ];
+ $("printRecipe").innerHTML=
+   '<h1>'+escapeHTML(name)+'</h1>'+
+   '<div class="print-sub">'+escapeHTML(typeLabel)+' • '+escapeHTML(modeLabel)+'</div>'+
+   '<h2>'+escapeHTML(t('ingredientsHeading'))+'</h2><table><thead><tr><th>'+escapeHTML(t('ingredient'))+'</th><th>'+escapeHTML(t('quantity'))+'</th></tr></thead><tbody>'+ingredientRows+'</tbody></table>'+
+   '<h2>'+escapeHTML(t('method'))+'</h2><div class="print-method">'+methodHTML+'</div>'+
+   '<h2>'+escapeHTML(t('formulaValues'))+'</h2><div class="print-kpis">'+kpis.map(x=>'<div class="print-kpi"><span>'+escapeHTML(x[0])+'</span><strong>'+escapeHTML(String(x[1]))+'</strong></div>').join("")+'</div>';
+ window.print();
+}
+
+function saveCurrentAsIngredient(){
+ const r=recipePayload(), batch=r.batch||1, rows=getRows(), totals={sugars:0,fats:0,msnf:0,other:0,solids:0,water:0,pac:0,sp:0};
+ rows.forEach(q=>{const ing=ingredientComposition(q.ing);Object.keys(totals).forEach(k=>totals[k]+=q.qty*(n(ing[k])/100));});
+ const name=(r.name||"New ingredient")+" (recipe)";
+ ingredients.push({id:makeIngredientId(),name,sugars:totals.sugars/batch*100,fats:totals.fats/batch*100,msnf:totals.msnf/batch*100,other:totals.other/batch*100,solids:totals.solids/batch*100,water:totals.water/batch*100,pac:totals.pac/batch*100,sp:totals.sp/batch*100});
+ const persisted=storageSet("gelatoIngredients",ingredients);
+ renderData();
+ $("status").textContent=persisted?t("savedAsIngredient"):t("ingredientSession");
+ showView("ingredients");
+ const rowsEls=document.querySelectorAll("#dataRows tr");
+ if(rowsEls.length){
+   const last=rowsEls[rowsEls.length-1];
+   last.scrollIntoView({behavior:"smooth",block:"center"});
+ }
+}
+function renderRecipes(){
+ const el=$("recipeList");el.innerHTML="";
+ if(!recipes.length){el.innerHTML='<p class="notice">'+escapeHTML(t("noRecipes"))+'</p>';return}
+ recipes.forEach((r,i)=>{const d=document.createElement("div");d.className="recipe-card";const modeLabel=(r.mode==="manual")?(currentLanguage==="es"?"Manual":"Manual"):(currentLanguage==="es"?"Automático":"Automatic");d.innerHTML='<h3>'+escapeHTML(r.name)+'</h3><div class="notice">'+(r.rows||[]).length+' '+escapeHTML(t("ingredientsWord"))+' • '+fmt(r.batch,0)+' '+escapeHTML(t("batchWord"))+' • '+modeLabel+'</div><br><div class="actions"><button type="button" onclick="loadRecipe('+i+')">'+escapeHTML(t("open"))+'</button><button type="button" class="danger" onclick="deleteRecipe('+i+')">'+escapeHTML(t("delete"))+'</button></div>';el.appendChild(d)})
+}
+function loadRecipe(i){
+ const r=recipes[i];
+ if(!r) return;
+ activeRecipeIndex=i;
+ currentMode=(r.mode==="manual")?"manual":"direct";
+ modeRows.direct=null; modeRows.manual=null;
+ const p=r.params||{};
+ $("recipeName").value=r.name||"";$("method").value=(r.method||"");$("batch").value=r.batch||defaults.batch;
+ $("targetSugar").value=p.sugar??defaults.sugar;$("targetFat").value=p.fat??defaults.fat;$("targetMSNF").value=p.msnf??defaults.msnf;$("targetSolids").value=p.solids??defaults.solids;$("targetPAC").value=p.pac??defaults.pac;$("targetSP").value=(p.sp ?? 18);$("serving").value=p.serving??defaults.serving;$("targetFrozen").value=(p.targetFrozen ?? defaults.targetFrozen);$("dextrose").value=p.dextrose??defaults.dextrose;$("maltodextrin").value=(p.maltodextrin ?? p.glucose ?? 0);
+ const inferredThird=(r.rows||[]).find(x=>THIRD_SUGAR_OPTIONS.includes(x.name))?.name;
+ $("thirdSugar").value=THIRD_SUGAR_OPTIONS.includes(p.thirdSugar)?p.thirdSugar:(inferredThird||defaults.thirdSugar);
+ renderRecipeTypeOptions(p.recipeType ?? (p.sorbet?"sorbet":"gelato"));
+ clearRows(false);
+ const savedRows=Array.isArray(r.rows)?r.rows:[];
+ if(currentMode==="manual"){
+   savedRows.forEach(x=>addRow(x.name,x.qty,false,false,!!x.excluded,x.ingredientId||"",x.ingredientSnapshot||null));
+   addRow("","",false,false);
+ } else {
+   const hasSavedAutoFlags=savedRows.some(x=>typeof x.auto==="boolean");
+   if(hasSavedAutoFlags){
+     savedRows.forEach(x=>addRow(x.name,x.qty,!!x.auto,false,!!x.excluded,x.ingredientId||"",x.ingredientSnapshot||null));
+     const missing=activeAutoIngredients().filter(name=>!savedRows.some(x=>x.name===name));
+     if(missing.length){
+       const existing=captureCurrentRows();
+       clearRows(false);
+       const byName=new Map(existing.map(x=>[x.name,x]));
+       activeAutoIngredients().forEach(name=>{
+         const x=byName.get(name);
+         addRow(name,x?.qty||"",true,false,!!x?.excluded);
+       });
+       existing.filter(x=>!isAutoIngredientName(x.name)).forEach(x=>addRow(x.name,x.qty,false,false,!!x.excluded,x.ingredientId||"",x.ingredientSnapshot||null));
+     }
+   } else {
+     activeAutoIngredients().forEach(name=>{
+       const x=savedRows.find(row=>row.name===name);
+       addRow(name,x?.qty||"",true,false,!!x?.excluded,x?.ingredientId||"",x?.ingredientSnapshot||null);
+     });
+     savedRows.filter(x=>!isAutoIngredientName(x.name)).forEach(x=>addRow(x.name,x.qty,false,false,!!x.excluded,x.ingredientId||"",x.ingredientSnapshot||null));
+   }
+   syncThirdSugarAutoRow();
+ }
+ showView("calculator");applyModeUI();syncSorbetUI();updateEditingStatus();recalc();
+}
+function deleteRecipe(i){
+ if(i===activeRecipeIndex) activeRecipeIndex=null;
+ else if(activeRecipeIndex!==null && i<activeRecipeIndex) activeRecipeIndex--;
+ recipes.splice(i,1);
+ storageSet("gelatoRecipes",recipes);
+ renderRecipes();
+ updateEditingStatus();
+}
+function renderData(){
+ const el=$("dataRows");el.innerHTML="";
+ ingredients.forEach((x,i)=>{const tr=document.createElement("tr");tr.innerHTML='<td class="name"><input data-i="'+i+'" data-k="name" value="'+escapeAttr(x.name)+'"></td><td><input data-i="'+i+'" data-k="sugars" value="'+fmt(x.sugars,3)+'"></td><td><input data-i="'+i+'" data-k="fats" value="'+fmt(x.fats,3)+'"></td><td><input data-i="'+i+'" data-k="msnf" value="'+fmt(x.msnf,3)+'"></td><td><input data-i="'+i+'" data-k="other" value="'+fmt(x.other,3)+'"></td><td><input data-i="'+i+'" data-k="pac" value="'+fmt(x.pac,3)+'"></td><td><input data-i="'+i+'" data-k="sp" value="'+fmt(x.sp,3)+'"></td><td><button type="button" class="danger" onclick="deleteIngredient('+i+')">×</button></td>';el.appendChild(tr)});
+ el.querySelectorAll("input").forEach(inp=>inp.addEventListener("change",()=>{
+   const i=+inp.dataset.i,k=inp.dataset.k, ing=ingredients[i];
+   if(!ing) return;
+   const oldName=ing.name;
+   ing[k]=k==="name"?inp.value:n(inp.value);
+   if(["sugars","fats","msnf","other"].includes(k)){
+     ing.solids=n(ing.sugars)+n(ing.fats)+n(ing.msnf)+n(ing.other);
+     ing.water=Math.max(0,100-ing.solids);
+   }
+   const matchesRow=row=>
+     row.ingredientId===ing.id ||
+     row.ingredientSnapshot?.id===ing.id ||
+     row.name===oldName ||
+     row.ingredientSnapshot?.name===oldName;
+   recipes.forEach(r=>(r.rows||[]).forEach(row=>{
+     if(matchesRow(row)){
+       row.ingredientId=ing.id;
+       row.name=ing.name;
+       row.ingredientSnapshot={...ing};
+     }
+   }));
+   storageSet("gelatoRecipes",recipes);
+   document.querySelectorAll('#ingredientRows tr').forEach(tr=>{
+     const sel=tr.querySelector('.ing');
+     const snap=tr._ingredientSnapshot;
+     const linkedById=tr.dataset.ingredientId===ing.id || snap?.id===ing.id;
+     const linkedByName=sel?.value===oldName || snap?.name===oldName;
+     if(linkedById || linkedByName){
+       tr.dataset.ingredientId=ing.id;
+       tr._ingredientSnapshot={...ing};
+       if(sel){ sel.innerHTML=optionHTML(ing.name); sel.value=ing.name; }
+     }
+   });
+   storageSet("gelatoIngredients",ingredients);
+   if($("calculator").classList.contains("active")) recalc();
+ }));
+}
+function resetDefaultIngredients(){
+ if(!confirm("Restore the default ingredient library? Custom ingredients will be replaced.")) return;
+ ingredients=baseIngredients.map(x=>({...ingredientComposition(x),id:makeIngredientId()}));
+ storageSet("gelatoIngredients",ingredients);
+ renderData();
+ recalc();
+}
+function newIngredient(){
+ ingredients.unshift({id:makeIngredientId(),name:t("newIngredientName"),sugars:0,fats:0,msnf:0,other:0,solids:0,water:100,pac:0,sp:0});storageSet("gelatoIngredients",ingredients);renderData(); const first=$("dataRows").querySelector("input[data-k=\"name\"]"); if(first){first.focus();first.select();}
+}
+function deleteIngredient(i){if(confirm(t("deleteIngredientConfirm"))){ingredients.splice(i,1);storageSet("gelatoIngredients",ingredients);renderData();}}
+function escapeHTML(s){return String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]))}
+function escapeAttr(s){return escapeHTML(s)}
+init();
+applyLanguage();
+</script>
+</body>
+</html>
